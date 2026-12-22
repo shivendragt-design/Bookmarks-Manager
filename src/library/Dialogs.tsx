@@ -1,6 +1,7 @@
 import { useState, useRef, useLayoutEffect } from "react";
 import { ArrowLeft, ArrowRight, X, ArrowUpRight } from "lucide-react";
 import { Bookmark, groups } from "./data";
+import { parseWebUrl, UnreadableBookmarkError } from "./bookmark-store";
 import Image from "next/image";
 export function Dialog({
   title,
@@ -19,6 +20,7 @@ export function Dialog({
       el = ref.current!,
       y = window.scrollY;
     el.showModal();
+    el.querySelector<HTMLInputElement>('input[name="url"]')?.focus();
     return () => {
       el.close();
       trigger?.focus({ preventScroll: true });
@@ -140,6 +142,7 @@ export function Capture({
   save: (b: Bookmark) => void;
 }) {
   const [error, setError] = useState(false);
+  const [failure, setFailure] = useState("");
   return (
     <Dialog title="Add bookmark" close={close}>
       <form
@@ -148,17 +151,28 @@ export function Capture({
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
+          const url = parseWebUrl(String(data.get("url")));
+          if (!url) {
+            setError(true);
+            setFailure("");
+            return;
+          }
           try {
-            const url = new URL(String(data.get("url")));
-            if (!["https:", "http:"].includes(url.protocol)) throw Error();
             save({
               url: url.href,
               title: String(data.get("title")).trim() || url.hostname,
               kind: "Web",
               collection: String(data.get("collection")),
             });
-          } catch {
-            setError(true);
+          } catch (reason) {
+            setFailure(
+              reason instanceof UnreadableBookmarkError
+                ? "An unreadable copy exists here. Choose another collection to keep both."
+                : reason instanceof DOMException &&
+                    reason.name === "QuotaExceededError"
+                  ? "Bookmark wasn’t saved. Free up browser storage and retry."
+                  : "Bookmark wasn’t saved. Check site storage permissions and retry.",
+            );
           }
         }}
       >
@@ -171,7 +185,8 @@ export function Capture({
             placeholder="https://"
             required
             aria-invalid={error}
-            aria-describedby="error"
+            aria-describedby={error ? "error" : undefined}
+            onChange={() => setError(false)}
           />
         </label>
         {error && (
@@ -191,11 +206,18 @@ export function Capture({
             ))}
           </select>
         </label>
+        {failure && (
+          <p className="f-error" role="alert">
+            {failure}
+          </p>
+        )}
         <div className="f-line justify-end">
           <button type="button" className="f-btn" onClick={close}>
             Cancel
           </button>
-          <button className="f-btn f-primary">Save</button>
+          <button className="f-btn f-primary">
+            {failure ? "Retry save" : "Save"}
+          </button>
         </div>
       </form>
     </Dialog>

@@ -11,6 +11,7 @@ import {
   Moon,
   Monitor,
 } from "lucide-react";
+import { useBookmarks } from "./use-bookmarks";
 import Navigation from "./Navigation";
 import { samples, filters, design, Bookmark } from "./data";
 import { Dialog, Media, Preview, Capture } from "./Dialogs";
@@ -54,32 +55,17 @@ export default function Library() {
     [sort, setSort] = useState("Recent"),
     [list, setList] = useState(false);
   const [query, search] = useState<string | null>(null),
-    [modal, show] = useState<"add" | "settings" | number | null>(null);
-  const [saved, update] = useState<Bookmark[]>([]),
-    [notice, notify] = useState("");
-  useEffect(() => {
-    try {
-      const data: Bookmark[] = JSON.parse(
-        localStorage.getItem("links") || "[]",
-      );
-      if (Array.isArray(data))
-        queueMicrotask(() =>
-          update(
-            data.filter(
-              (b) =>
-                b &&
-                typeof b.collection === "string" &&
-                typeof b.title === "string" &&
-                typeof b.url === "string" &&
-                /^https?:\/\//i.test(b.url) &&
-                URL.canParse(b.url) &&
-                !b.size &&
-                b.kind === "Web",
-            ),
-          ),
-        );
-    } catch {}
-  }, []);
+    [modal, show] = useState<
+      "add" | "settings" | { items: Bookmark[]; index: number } | null
+    >(null);
+  const {
+    items: saved,
+    unreadable,
+    unavailable,
+    refresh,
+    save: persist,
+  } = useBookmarks();
+  const [notice, notify] = useState("");
   useEffect(() => {
     function align() {
       const current = document.querySelector<HTMLElement>("[aria-current]");
@@ -124,18 +110,20 @@ export default function Library() {
     show(null);
   }
   function save(item: Bookmark) {
-    const duplicate = saved.some(
-      (x) => x.url === item.url && x.collection === item.collection,
-    );
-    const next = duplicate ? saved : [item, ...saved];
-    update(next);
+    const duplicate = persist(item);
     close();
-    try {
-      localStorage.setItem("links", JSON.stringify(next));
-      notify((duplicate ? "Already in " : "Saved to ") + item.collection);
-    } catch {
-      notify("Storage unavailable. Saved for this session only.");
-    }
+    notify((duplicate ? "Already in " : "Saved to ") + item.collection);
+  }
+  function downloadBackup() {
+    const file = new Blob([JSON.stringify(unreadable)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "bookmark-recovery.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return (
     <div className="f-shell">
@@ -166,6 +154,23 @@ export default function Library() {
             </button>
           </div>
         </header>
+        {(unavailable || Object.keys(unreadable).length > 0) && (
+          <div className="f-line mt-3">
+            <p className="f-meta f-error" role="alert">
+              {unavailable
+                ? "Can’t read browser storage. Allow site data and retry."
+                : "Some bookmarks couldn’t be read. We left the stored data unchanged."}
+            </p>
+            {!unavailable && (
+              <button className="f-btn" onClick={downloadBackup}>
+                Download recovery data
+              </button>
+            )}
+            <button className="f-btn" onClick={refresh}>
+              Retry
+            </button>
+          </div>
+        )}
         {query !== null && (
           <label className="f-line mt-3">
             Search
@@ -241,7 +246,7 @@ export default function Library() {
                 key={b.collection + b.url}
                 aria-label={b.title}
                 className={list ? "f-row" : "f-tile"}
-                onClick={() => show(i)}
+                onClick={() => show({ items: results, index: i })}
               >
                 {list ? (
                   <>
@@ -274,8 +279,13 @@ export default function Library() {
           </div>
         )}
       </main>
-      {typeof modal === "number" && (
-        <Preview items={results} index={modal} setIndex={show} close={close} />
+      {modal && typeof modal === "object" && (
+        <Preview
+          items={modal.items}
+          index={modal.index}
+          setIndex={(index) => show({ ...modal, index })}
+          close={close}
+        />
       )}
       {modal === "settings" && <Appearance close={close} />}
       {modal === "add" && <Capture save={save} close={close} />}

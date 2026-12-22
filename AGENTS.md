@@ -22,7 +22,7 @@ Read docs/PRODUCT.md and docs/ARCHITECTURE.md before changing behaviour. Keep th
 
 Use pnpm and strict TypeScript. Validate external URLs, render plain text and never inline untrusted markup. Keep backend services out of the local milestone.
 
-Run pnpm lint, pnpm typecheck and pnpm build. With the server on port 3000 run node check.mjs to refresh screenshots and check interactions. Inspect narrow layouts, keyboard focus, dark mode and reduced motion.
+Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`. Run `node check.mjs` against the production server as described in [architecture](docs/ARCHITECTURE.md) to refresh screenshots and check interactions. Inspect narrow layouts, keyboard focus, dark mode and reduced motion.
 
 ## Shared project memory for Codex and Buildlog
 

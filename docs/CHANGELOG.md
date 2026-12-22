@@ -16,3 +16,14 @@ Entries are chronological. The latest handoff lives in [CONTEXT.md](CONTEXT.md).
 
 - Included the application, configuration, lockfile, artwork, screenshots, checks, agent instructions and shared memory in the same commit. Local dependencies, environment files and build output remain ignored.
 - Rechecked lint and TypeScript successfully before committing.
+
+## 2026-12-23 · Codex · Safer local capture
+
+- Separated bookmark storage from the library UI. New saves use independent records and sync across tabs. Preserved legacy data, added a recovery download and kept failed saves open for retry.
+- Added nine passing Node tests and extended check.mjs with cross-tab, preview, retry and recovery checks. A simulated form submission confirmed error feedback and successful retry. Lint, type checking and pnpm build --webpack passed.
+- Chromium launch and Turbopack port binding were blocked by sandbox permissions. Live browser verification is pending.
+
+## 2026-12-23 · Codex · Verified Buildlog's local capture changes
+
+- Fixed the two-tab Playwright run by opening both pages in one explicit browser context. Added error monitoring for the second tab and touch page, and checked the downloaded recovery file against the damaged test record.
+- Lint, TypeScript, all nine Node tests and the full Chromium suite passed. The default production build passed after moving aside the old Turbopack cache. Browser checks ran against that fresh build.

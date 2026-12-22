@@ -1,9 +1,15 @@
 # Frontend architecture
 
-Use Node 24 and pnpm. Run `pnpm install` and `pnpm dev`. For production use `pnpm build` then `pnpm start`. Install Chromium with `pnpm exec playwright install chromium --only-shell` before running `node check.mjs`.
+Use Node 24 and pnpm. Run `pnpm install` and `pnpm dev`. Run `pnpm test` for local storage tests without a server. For production use `pnpm build` then `pnpm start`. Install Chromium with `pnpm exec playwright install chromium --only-shell` before running `node check.mjs`.
+
+For browser checks, start the production build on a free port with `pnpm start -H 127.0.0.1 -p 3496`. In a second terminal run `APP_URL=http://127.0.0.1:3496 node check.mjs`. This avoids interference from the Next.js development overlay. Both tabs in the sync test share a Playwright browser context so they see the same local storage. The touch preview uses an isolated context. The script refreshes the screenshots in docs/.
 
 The App Router layout installs the theme before paint. Folio CSS resolves System with prefers-color-scheme. The server page mounts a client library with local navigation, derived results and native modal dialogs. Native selects and dialogs supply keyboard behaviour. Tailwind utilities handle composition.
 
 src/library/data.ts describes the mock records. Array order represents capture order. WebP assets have dimensions recorded in sizes.json. The browser stores appearance and links on the current origin. Clearing site data removes them.
 
-Introduce stable IDs, timestamps and a repository interface before replacing mock data. Next Route Handlers will authorize requests through Better Auth and scope Drizzle queries to the current user in Neon PostgreSQL. Store media keys in PostgreSQL and bytes in Cloudflare R2. Queue enrichment via Inngest after saving the URL. A WXT client can call the same capture endpoint. None of these services are connected.
+src/library/bookmark-store.ts reads the original localStorage links array without writing to it. Each new record has a savedAt timestamp and its own bookmarks:v1: key derived from collection and normalized URL. A single write cannot replace other keys. Simultaneous saves of the same URL in the same collection target one key, so the last concurrent write can determine its title. New records precede legacy entries, which keep their original order. Reads scan the local records. Revisit storage before scaling to large libraries.
+
+useBookmarks refreshes on storage events and page restoration. Open previews keep their current result set. The recovery download contains only the raw storage entries that failed validation, including the entire original array if any of its rows failed. Treat this file as private. There is no automatic repair or import.
+
+Introduce stable IDs and a migration path before supporting renames or moves. Next Route Handlers will authorize requests through Better Auth and scope Drizzle queries to the current user in Neon PostgreSQL. Store media keys in PostgreSQL and bytes in Cloudflare R2. Queue enrichment via Inngest after saving the URL. A WXT client can call the same capture endpoint. None of these services are connected.

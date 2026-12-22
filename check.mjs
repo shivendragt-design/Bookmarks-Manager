@@ -1,13 +1,16 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 const browser = await chromium.launch();
-const page = await browser.newPage({
+// Both desktop tabs need the same storage and an explicitly shared context.
+const context = await browser.newContext({
   viewport: { width: 1366, height: 960 },
   colorScheme: "light",
 });
-page.setDefaultTimeout(4000);
+context.setDefaultTimeout(4000);
+const page = await context.newPage();
 const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
+context.on("weberror", (event) => errors.push(event.error().message));
 const btn = (name) => page.getByRole("button", { name, exact: true });
 const press = (k) => page.keyboard.press(k);
 const decodeImages = async (tab) =>
@@ -26,14 +29,8 @@ const shot = async (name) => {
   await page.screenshot({ path: "docs/" + name + ".png" });
 };
 await page.goto(process.env.APP_URL || "http://127.0.0.1:3000");
-await page.evaluate(async () => {
-  await Promise.all(
-    [...document.images].map((img) => {
-      img.loading = "eager";
-      return img.decode();
-    }),
-  );
-});
+await decodeImages(page);
+await page.evaluate(() => document.fonts.ready);
 assert.equal(await page.locator(".f-tile img").count(), 27);
 assert(
   await page.evaluate(() =>
@@ -131,6 +128,7 @@ const touch = await browser.newPage({
   hasTouch: true,
   colorScheme: "dark",
 });
+touch.on("pageerror", (e) => errors.push(e.message));
 await touch.goto(page.url());
 await touch.locator(".f-tile").first().tap();
 await touch.getByRole("button", { name: "Next", exact: true }).tap();
@@ -138,4 +136,62 @@ await touch.getByRole("heading", { name: "Forma Architecture" }).waitFor();
 await touch.getByRole("button", { name: "Close", exact: true }).tap();
 await decodeImages(touch);
 await touch.screenshot({ path: "docs/mobile-dark.png" });
+// Use two pages on the same origin so storage events run across real tabs.
+const second = await context.newPage();
+await second.goto(page.url());
+const secondButton = (name) =>
+  second.getByRole("button", { name, exact: true });
+await secondButton("Inbox").click();
+await secondButton("example.org").waitFor();
+await btn("example.org").click();
+await secondButton("Add bookmark").click();
+const urlField = second.getByLabel("URL", { exact: true });
+await second.waitForFunction(() => document.activeElement?.name === "url");
+await urlField.fill("https://example.org/new");
+await second.getByLabel("Title (optional)").fill("Second tab");
+await second.evaluate(() => {
+  const write = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (key.startsWith("bookmarks:")) {
+      Storage.prototype.setItem = write;
+      throw new DOMException("Full", "QuotaExceededError");
+    }
+    write.call(this, key, value);
+  };
+});
+await secondButton("Save").click();
+await second.getByText(/Free up browser storage/).waitFor();
+assert.equal(await urlField.inputValue(), "https://example.org/new");
+assert.equal(
+  await second.getByLabel("Title (optional)").inputValue(),
+  "Second tab",
+);
+assert.equal(await second.locator(".f-tile").count(), 1);
+await secondButton("Retry save").click();
+await page
+  .locator(".f-tile", { hasText: "Second tab" })
+  .waitFor({ state: "attached" });
+assert.equal(await page.locator("dialog h2").textContent(), "example.org");
+await btn("Close").click();
+await second.evaluate(() => localStorage.setItem("links", "{damaged"));
+const recovery = page.waitForEvent("download");
+await btn("Download recovery data").click();
+const download = await recovery;
+assert.equal(download.suggestedFilename(), "bookmark-recovery.json");
+assert.deepEqual(JSON.parse(await readFile(await download.path(), "utf8")), {
+  links: "{damaged",
+});
+await page.reload();
+await btn("Inbox").click();
+await btn("Second tab").waitFor();
+assert.equal(await page.locator(".f-tile").count(), 2);
+assert.equal(
+  await page.evaluate(() => localStorage.getItem("links")),
+  "{damaged",
+);
+assert.deepEqual(errors, []);
+await context.close();
 await browser.close();
+console.log(
+  "Chromium checks passed, including two-tab sync, retry and recovery.",
+);
