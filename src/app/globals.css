@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@import "../../Folio/folio.css";
+@source "../library";
+.f-ui .lucide {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+  flex: none;
+}
+.f-rail nav {
+  min-height: 100%;
+  grid-template-rows: auto auto auto 1fr;
+}
+.f-rail nav > div:last-child {
+  align-self: end;
+}
+.f-rail .f-meta {
+  margin-bottom: var(--f-s1);
+}
+.f-nav {
+  gap: var(--f-s3);
+}
+.icon,
+.views {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--f-pill);
+}
+.icon {
+  width: var(--f-target);
+  height: var(--f-target);
+}
+.icon:hover,
+.icon[aria-pressed="true"] {
+  background: var(--f-hover);
+}
+.views,
+.views .icon[aria-pressed="false"] {
+  background: var(--f-soft);
+  color: var(--f-muted);
+}
+.views .icon[aria-pressed="true"] {
+  color: var(--f-ink);
+}
+.sort {
+  appearance: none;
+  padding-right: var(--f-s8);
+}
+option {
+  background: var(--f-canvas);
+  color: var(--f-ink);
+}
+.f-dialog {
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.f-dialog label {
+  display: grid;
+  gap: var(--f-s1);
+}
+.viewer {
+  width: fit-content;
+  max-width: 94vw;
+}
+.viewer img {
+  width: auto;
+  max-width: calc(94vw - 34px);
+  max-height: 72dvh;
+  margin: auto;
+  border-radius: var(--f-radius);
+}
+.viewer > div {
+  min-width: min(400px, 80vw);
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+.f-tile {
+  overflow-wrap: anywhere;
+}
+.notice:not(:empty) {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--f-ink);
+  color: var(--f-canvas);
+  padding: 12px;
+  border-radius: var(--f-radius);
+}
+@media (max-width: 760px) {
+  .f-rail nav > div {
+    flex: none;
+  }
+  .f-rail nav {
+    scrollbar-width: none;
+  }
+  .f-bar {
+    row-gap: 8px;
+  }
+  .f-main header .f-line:first-child {
+    display: grid;
+    gap: 0;
+  }
+}
