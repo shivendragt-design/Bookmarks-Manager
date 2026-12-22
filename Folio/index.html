@@ -1,0 +1,20 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Folio · Design system</title>
+<link rel=stylesheet href=folio.css>
+<style>
+body{margin:0}#theme{max-width:115px}.mark{display:inline-flex;align-items:center;gap:8px;font-size:18px;font-weight:670;letter-spacing:-.04em}
+.mark:before{content:"";width:24px;height:24px;background:currentColor;clip-path:polygon(0 0,100% 0,100% 26%,28% 26%,28% 38%,80% 38%,80% 64%,28% 64%,28% 100%,0 100%)}
+section{margin:32px 0;max-width:850px}section h2.f-heading{margin-bottom:12px}
+#art svg{display:block;width:100%;max-height:65vh;margin-bottom:12px}
+.swatch{width:26px;height:26px;border-radius:6px;border:1px solid var(--f-line)}
+#notice{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);color:var(--f-canvas);background:var(--f-ink);border-radius:8px;padding:12px 16px}#notice:empty{display:none}
+#saveForm{display:grid;gap:16px}#saveForm label{display:grid;gap:6px}
+</style>
+<body class=f-ui><div class=f-shell>
+<aside class=f-rail><div class="f-line f-between"><span class=mark>Folio</span><select id=theme class=f-chip aria-label="Appearance"><option>System</option><option>Light</option><option>Dark</option></select></div>
+<nav aria-label="Specimens"><div><p class=f-meta>Examples</p><button class=f-nav aria-current=page>Design</button><button class=f-nav>Skills</button><button class=f-nav>Inbox</button></div>
+<div><p class=f-meta>System</p><button class=f-nav>Foundations</button><button class=f-nav>Components</button></div></nav>
+</aside>
+<main class=f-main><header class="f-line f-between"><div class=f-line><h1 class=f-title id=heading></h1><span class=f-meta id=desc></span></div><button id=add class="f-btn f-primary">＋ Save</button></header><div id=view></div></main></div>
+<dialog class=f-dialog id=preview aria-labelledby=name><div id=art></div><div class="f-line f-between"><h2 class=f-heading id=name></h2><button class=f-btn onclick="preview.close()">Close</button></div></dialog>
+<dialog class=f-dialog id=save aria-labelledby=st><form id=saveForm><div class="f-line f-between"><h2 id=st class=f-heading>Save a link</h2><span class=f-meta>Session preview</span></div><label>Website<input class=f-field type=url required placeholder="https://" name=url pattern="https?://.+" title="Use an http or https link"></label><label>Collection<select name=dest class=f-field><option>Inbox</option><option>Design</option><option>Skills</option></select></label><div class="f-line f-between"><button type=button class=f-btn onclick="save.close()">Cancel</button><button class="f-btn f-primary">Save</button></div></form></dialog>
+<div role=status id=notice></div><script src=demo.js></script></body></html>
