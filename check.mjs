@@ -1,4 +1,5 @@
 import {
+  checkDestinations,
   checkShortcuts,
   checkTouch,
   checkPasteAndLabels,
@@ -20,7 +21,7 @@ const btn = (name) => page.getByRole("button", { name, exact: true });
 async function openInbox() {
   await btn("Open navigation").click();
   await btn("Inbox").click();
-  await page.getByRole("heading", { name: "Inbox" }).waitFor();
+  await page.getByRole("heading", { name: "Inbox", exact: true }).waitFor();
 }
 const press = (k) => page.keyboard.press(k);
 const decodeImages = async (tab) =>
@@ -117,6 +118,9 @@ await page.setViewportSize({ width: 390, height: 844 });
 for (const url of ["bad", "https://example.org", "https://example.org"]) {
   if (url !== "https://example.org" || !(await page.locator("dialog").count()))
     await btn("Add bookmark").click();
+  await page
+    .getByRole("combobox", { name: "Collection", exact: true })
+    .selectOption("Inbox");
   await page.getByLabel("URL").fill(url);
   await btn("Save").click();
   if (url === "bad") await page.locator("#error").waitFor();
@@ -124,7 +128,7 @@ for (const url of ["bad", "https://example.org", "https://example.org"]) {
 await openInbox();
 assert.equal(await page.locator(".f-tile").count(), 1);
 await page.reload();
-await openInbox();
+await page.getByRole("heading", { name: "Inbox", exact: true }).waitFor();
 await btn("example.org").waitFor();
 await page.emulateMedia({ colorScheme: "dark" });
 await page.waitForFunction(
@@ -140,7 +144,7 @@ const touch = await browser.newPage({
   colorScheme: "dark",
 });
 touch.on("pageerror", (e) => errors.push(e.message));
-await touch.goto(page.url());
+await touch.goto(new URL("/", page.url()).href);
 await touch.locator(".f-tile").first().tap();
 await touch.getByRole("button", { name: "Next", exact: true }).tap();
 await touch.getByRole("heading", { name: "Forma Architecture" }).waitFor();
@@ -197,7 +201,7 @@ assert.deepEqual(JSON.parse(await readFile(await download.path(), "utf8")), {
   links: "{damaged",
 });
 await page.reload();
-await openInbox();
+await page.getByRole("heading", { name: "Inbox", exact: true }).waitFor();
 await btn("Second tab").waitFor();
 assert.equal(await page.locator(".f-tile").count(), 2);
 assert.equal(
@@ -205,8 +209,10 @@ assert.equal(
   "{damaged",
 );
 assert.deepEqual(errors, []);
+await checkDestinations(context, page.url());
+assert.deepEqual(errors, []);
 await context.close();
 await browser.close();
 console.log(
-  "Chromium checks passed, including two-tab sync, retry and recovery.",
+  "Chromium checks passed, including navigation, filing, two-tab sync, retry and recovery.",
 );

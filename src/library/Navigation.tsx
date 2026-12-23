@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import {
   House,
   Inbox,
@@ -24,7 +25,7 @@ import {
 } from "lucide-react";
 import { Drawer } from "@base-ui/react/drawer";
 import { groups } from "./data";
-const icons: Record<string, typeof House> = {
+export const icons: Record<string, typeof House> = {
   Home: House,
   Inbox: Inbox,
   Favourites: Heart,
@@ -49,27 +50,41 @@ const icons: Record<string, typeof House> = {
 };
 type NavProps = { page: string; go: (name: string) => void };
 function Links({ page, go }: NavProps) {
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const current =
+      scroller.current?.querySelector<HTMLElement>("[aria-current]");
+    current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [page]);
+  function section([group, items]: [string, string[]]) {
+    return (
+      <div key={group} role="group" aria-label={group}>
+        {group !== "More" && <p className="f-meta">{group}</p>}
+        {items.map((name) => {
+          const Icon = icons[name];
+          return (
+            <button
+              key={name}
+              className="f-nav"
+              aria-current={page === name ? "page" : undefined}
+              onClick={() => go(name)}
+            >
+              <Icon />
+              {name}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <nav aria-label="Library navigation">
-      {Object.entries(groups).map(([group, items]) => (
-        <div key={group} role="group" aria-label={group}>
-          {group !== "More" && <p className="f-meta">{group}</p>}
-          {items.map((name) => {
-            const Icon = icons[name];
-            return (
-              <button
-                key={name}
-                className="f-nav"
-                aria-current={page === name ? "page" : undefined}
-                onClick={() => go(name)}
-              >
-                <Icon />
-                {name}
-              </button>
-            );
-          })}
-        </div>
-      ))}
+      <div className="nav-scroll" ref={scroller}>
+        {Object.entries(groups)
+          .filter(([group]) => group !== "More")
+          .map(section)}
+      </div>
+      {section(["More", groups.More])}
     </nav>
   );
 }

@@ -6,6 +6,8 @@ For browser checks, start the production build on a free port with `pnpm start -
 
 The App Router layout installs the theme before paint. Folio CSS resolves System with prefers-color-scheme. The server page mounts a client library with local navigation, derived results and native modal dialogs. Native selects and dialogs supply keyboard behaviour. Tailwind utilities handle composition.
 
+The App Router page reads the collection query parameter per request, so the first rendered heading matches a direct link. For example, /?collection=motion-design opens Motion Design. src/library/destinations.ts restricts destinations to the static navigation groups and defaults to Design Inspiration for unknown values. Client navigation uses pushState and restores the destination on popstate. Filters, search text, drafts and saved URLs stay out of routing. Local empty states wait for the first storage read. Changing a collection name will require preserving its slug once names become editable.
+
 Base UI supplies the swipe-dismissable navigation drawer and grouped tooltips. Tooltips in native dialogs portal into the open dialog. The preview strip uses CSS scroll snap with media rendered only for the current and adjacent slides. Keyboard and button steps scroll instantly. The interaction checks in tests/interactions.mjs run through check.mjs with Chromium touch emulation.
 
 src/library/use-shortcuts.ts handles document shortcuts and paste events. It ignores unrelated pastes and leaves form editing to the browser. src/library/link-label.ts derives display text from local records without remote requests or a storage migration.

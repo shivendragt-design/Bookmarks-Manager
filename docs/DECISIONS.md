@@ -23,3 +23,7 @@ Keep preview controls fixed while the artwork changes. Use native scroll snap fo
 ## D006 · Local link recognition and paste · Active · 2026-12-23
 
 Derive link labels from user titles and URL segments until the media milestone. Avoid remote favicon lookups and preserve original records. Accept a single HTTP or HTTPS link from a user paste outside editable controls and open a draft. Require an explicit save.
+
+## D007 · Destination URLs and filing defaults · Active · 2026-12-23
+
+Resolve the initial destination from a validated collection slug on the server, then use browser history for local navigation. This keeps the selected collection through reload without briefly showing another destination. Settings stays a dialog. Explicit Add actions target the active filing destination. Paste and aggregate views default to Inbox. Always allow manual selection.

@@ -60,7 +60,7 @@ export async function checkShortcuts(page) {
   await btn("Liquid Chrome").waitFor();
   assert.equal(await page.getByLabel("Search scope").inputValue(), "all");
   await key("Escape");
-  await page.getByRole("heading", { name: "Tools" }).waitFor();
+  await page.getByRole("heading", { name: "Tools", exact: true }).waitFor();
   await btn("Design Inspiration").click();
 }
 
@@ -107,7 +107,7 @@ export async function checkTouch(touch) {
   await closed(touch);
   await btn("Open navigation").tap();
   await btn("Inbox").tap();
-  await touch.getByRole("heading", { name: "Inbox" }).waitFor();
+  await touch.getByRole("heading", { name: "Inbox", exact: true }).waitFor();
   await touch.locator(".drawer").waitFor({ state: "detached" });
 }
 
@@ -164,4 +164,58 @@ export async function checkPasteAndLabels(tab) {
   );
   await btn("Close").tap();
   await closed(tab);
+}
+
+export async function checkDestinations(context, url) {
+  const tab = await context.newPage();
+  await tab.setViewportSize({ width: 1366, height: 720 });
+  const btn = (name) => button(tab, name);
+  const heading = (name) =>
+    tab.getByRole("heading", { name, level: 1, exact: true }).waitFor();
+  await tab.goto(new URL("/?collection=tools", url).href);
+  await heading("Tools");
+  const settings = await btn("Settings").boundingBox();
+  assert(settings.y + settings.height <= 720);
+  await btn("Accessories").click();
+  await heading("Accessories");
+  assert.deepEqual(await btn("Settings").boundingBox(), settings);
+  assert.equal(
+    new URL(tab.url()).searchParams.get("collection"),
+    "accessories",
+  );
+  await tab.goBack();
+  await heading("Tools");
+  await tab.goForward();
+  await heading("Accessories");
+  await tab.reload();
+  await heading("Accessories");
+  await btn("Add to Accessories").click();
+  const collection = tab.getByRole("combobox", {
+    name: "Collection",
+    exact: true,
+  });
+  assert.equal(await collection.inputValue(), "Accessories");
+  await btn("Cancel").click();
+  await closed(tab);
+  await btn("Add bookmark").click();
+  assert.equal(await collection.inputValue(), "Accessories");
+  await tab
+    .getByLabel("URL", { exact: true })
+    .fill("https://example.org/watch");
+  await btn("Save").click();
+  await btn("watch").waitFor();
+  await btn("List view").click();
+  await tab.locator(".row-thumb").waitFor();
+  await btn("Design Inspiration").click();
+  await heading("Design Inspiration");
+  await tab.locator(".row-thumb img").first().waitFor();
+  assert.equal(await tab.locator(".library-row").count(), 27);
+  await tab.setViewportSize({ width: 320, height: 568 });
+  assert.equal(await tab.evaluate(() => document.body.scrollWidth), 320);
+  await tab.goto(new URL("/?collection=trash", url).href);
+  await btn("Browse all bookmarks").click();
+  await heading("All Bookmarks");
+  await tab.goto(new URL("/?collection=unknown", url).href);
+  await heading("Design Inspiration");
+  await tab.close();
 }

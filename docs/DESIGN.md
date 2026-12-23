@@ -8,6 +8,9 @@
 
 These app-specific variations live in src/app/globals.css. The Folio specimen and token values remain unchanged.
 
+- Archive, Trash and Settings stay in view while the rest of the rail or drawer scrolls. On screens 420px high or shorter the entire navigation scrolls so every destination remains reachable.
+- Reserve 44px square for each [list thumbnail](list.png). Show uncropped artwork or a local monogram, the title and format or source. Wider screens include image dimensions. Aggregate views include collection names.
+- [Empty collections](empty-mobile.png) use their navigation icon, one contextual hint and one filing action. Non-filing destinations offer a return to All Bookmarks. Search misses retain the query and offer Clear filters.
 - Search takes the heading slot. The first tile starts at 120px on a 390px phone. Keep captions legible with the Folio scrim and the smaller metadata style on mobile.
 - Reserve the same space for Previous, Next and Close across aspect ratios. Contain the artwork in a fixed stage. Use a smaller frame when the entire result set consists of links. Let long details scroll inside the frame.
 - Link tiles use a local monogram and host, a two-line title and optional path detail. Keep the complete title and destination available in the preview.

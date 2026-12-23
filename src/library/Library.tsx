@@ -9,7 +9,9 @@ import { useShortcuts } from "./use-shortcuts";
 import { linkLabel } from "./link-label";
 import { useBookmarks } from "./use-bookmarks";
 import Navigation from "./Navigation";
-import { samples, filters, design, Bookmark } from "./data";
+import { destination, filingOptions, navigate } from "./destinations";
+import { EmptyState } from "./EmptyState";
+import { samples, filters, Bookmark } from "./data";
 import { Dialog, Preview, Capture } from "./Dialogs";
 
 function Appearance({ close }: { close: () => void }) {
@@ -66,8 +68,8 @@ function Appearance({ close }: { close: () => void }) {
     </Dialog>
   );
 }
-export default function Library() {
-  const [page, setPage] = useState(design),
+export default function Library({ initialPage }: { initialPage: string }) {
+  const [page, setPage] = useState(initialPage),
     [filter, setFilter] = useState("All"),
     [sort, setSort] = useState("Recent"),
     [list, setList] = useState(false);
@@ -77,10 +79,14 @@ export default function Library() {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [modal, show] = useState<
-    "settings" | { url: string } | { items: Bookmark[]; index: number } | null
+    | "settings"
+    | { url: string; collection: string }
+    | { items: Bookmark[]; index: number }
+    | null
   >(null);
   const {
     items: saved,
+    ready,
     unreadable,
     unavailable,
     refresh,
@@ -102,6 +108,26 @@ export default function Library() {
     const id = setTimeout(() => notify({ ...notice, visible: false }), 3000);
     return () => clearTimeout(id);
   }, [notice]);
+  useEffect(() => {
+    function restore() {
+      setPage(
+        destination(new URLSearchParams(location.search).get("collection")),
+      );
+      setSearch(null);
+      setFilter("All");
+      show(null);
+      setDrawer(false);
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  function add() {
+    show({
+      url: "",
+      collection:
+        filingOptions.includes(page) && !search?.global ? page : "Inbox",
+    });
+  }
   function openSearch(global: boolean) {
     setSearch((prev) => ({
       global,
@@ -127,7 +153,7 @@ export default function Library() {
     toggleNav,
     openSearch,
     closeSearch,
-    capture: (url) => show({ url }),
+    capture: (url) => show({ url, collection: "Inbox" }),
   });
   const global = !!search?.global || ["Home", "All Bookmarks"].includes(page);
   const all = [...saved, ...samples].filter(
@@ -164,6 +190,7 @@ export default function Library() {
       show("settings");
       return;
     }
+    navigate(name);
     setPage(name);
     reset();
     window.scrollTo(0, 0);
@@ -213,7 +240,7 @@ export default function Library() {
             searchTrigger={searchTrigger}
             collapsed={collapsed}
             toggleNav={toggleNav}
-            add={() => show({ url: "" })}
+            add={add}
           />
           {(unavailable || Object.keys(unreadable).length > 0) && (
             <div className="f-line mt-3">
@@ -260,19 +287,15 @@ export default function Library() {
                 />
               ))}
             </div>
-          ) : (
-            <div className="grid justify-items-center gap-4 py-12">
-              <p className="f-meta">
-                {all.length ? "No matching bookmarks" : "No bookmarks here yet"}
-              </p>
-              <button
-                className="f-btn"
-                onClick={() => (all.length ? reset() : go(design))}
-              >
-                {all.length ? "Clear filters" : "Browse Design Inspiration"}
-              </button>
-            </div>
-          )}
+          ) : ready && !unavailable ? (
+            <EmptyState
+              page={page}
+              filtered={!!search || all.length > 0}
+              add={add}
+              browse={() => go("All Bookmarks")}
+              clear={reset}
+            />
+          ) : null}
         </main>
         {modal &&
           typeof modal === "object" &&
@@ -283,7 +306,12 @@ export default function Library() {
               close={close}
             />
           ) : (
-            <Capture initialUrl={modal.url} save={save} close={close} />
+            <Capture
+              initialUrl={modal.url}
+              collection={modal.collection}
+              save={save}
+              close={close}
+            />
           ))}
         {modal === "settings" && <Appearance close={close} />}
         <div

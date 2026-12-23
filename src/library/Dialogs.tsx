@@ -1,6 +1,7 @@
 import { useState, useRef, useLayoutEffect } from "react";
 import { ArrowLeft, ArrowRight, X, ArrowUpRight } from "lucide-react";
-import { Bookmark, groups } from "./data";
+import type { Bookmark } from "./data";
+import { filingOptions } from "./destinations";
 import { parseWebUrl, UnreadableBookmarkError } from "./bookmark-store";
 import { Artwork, LinkInfo } from "./Media";
 import { Tool, ToolContainer } from "./Controls";
@@ -218,9 +219,11 @@ export function Capture({
   close,
   save,
   initialUrl,
+  collection,
 }: {
   close: () => void;
   initialUrl: string;
+  collection: string;
   save: (b: Bookmark) => void;
 }) {
   const [error, setError] = useState(false);
@@ -283,8 +286,12 @@ export function Capture({
         </label>
         <label>
           Collection
-          <select name="collection" className="f-field">
-            {["Inbox", ...groups.Collections, ...groups.Wishlist].map((s) => (
+          <select
+            defaultValue={collection}
+            name="collection"
+            className="f-field"
+          >
+            {filingOptions.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>

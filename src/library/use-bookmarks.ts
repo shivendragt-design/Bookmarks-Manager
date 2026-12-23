@@ -12,6 +12,7 @@ export function useBookmarks() {
     items: [],
     unreadable: {},
   });
+  const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
   const refresh = useCallback(() => {
@@ -21,6 +22,8 @@ export function useBookmarks() {
     } catch {
       // Keep the last readable view if the browser denies storage access.
       setUnavailable(true);
+    } finally {
+      setReady(true);
     }
   }, []);
 
@@ -44,5 +47,5 @@ export function useBookmarks() {
     return duplicate;
   }
 
-  return { ...snapshot, unavailable, refresh, save };
+  return { ...snapshot, ready, unavailable, refresh, save };
 }

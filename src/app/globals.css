@@ -13,14 +13,37 @@
 }
 .f-rail nav,
 .drawer nav {
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--f-s6);
 }
 .f-rail nav > div:last-child,
 .drawer nav > div:last-child {
-  margin-top: auto;
+  flex: none;
+}
+.nav-scroll {
+  display: grid;
+  align-content: start;
+  gap: var(--f-s6);
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  margin: -4px;
+  scroll-padding: 4px;
+  scrollbar-width: thin;
+}
+@media (max-height: 420px) {
+  .f-rail nav,
+  .drawer nav {
+    overflow-y: auto;
+  }
+  .nav-scroll {
+    overflow: visible;
+    flex: none;
+  }
 }
 .f-rail .f-meta,
 .drawer nav .f-meta {
@@ -674,6 +697,74 @@ html:has(dialog[open]) {
 }
 @media (max-width: 480px) {
   .preview-footer .source-prefix {
+    display: none;
+  }
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--f-s2);
+  text-align: center;
+  margin: clamp(56px, 16dvh, 176px) auto 0;
+  max-width: 320px;
+}
+.f-ui .empty-state > .lucide {
+  width: 24px;
+  height: 24px;
+  color: var(--f-muted);
+  margin-bottom: var(--f-s2);
+}
+.empty-state .f-btn {
+  margin-top: var(--f-s2);
+}
+.f-row.library-row {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: var(--f-s3);
+}
+.row-thumb {
+  display: grid;
+  place-items: center;
+  background: var(--f-soft);
+  border-radius: var(--f-radius);
+  height: 44px;
+  overflow: hidden;
+  font: var(--f-heading);
+}
+.row-thumb img {
+  width: 100%;
+  height: 44px;
+  object-fit: contain;
+}
+.row-thumb .unavailable {
+  min-height: 0;
+  font-size: 0;
+  gap: 0;
+}
+.row-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.row-name .f-meta,
+.row-name .f-label {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.library-row .row-detail {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.f-row.library-row .row-name {
+  grid-column: 2;
+  grid-row: 1;
+}
+@media (max-width: 420px) {
+  .f-row.library-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .library-row .row-detail {
     display: none;
   }
 }

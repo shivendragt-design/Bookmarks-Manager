@@ -2,13 +2,13 @@
 
 People collecting links from Instagram, X, Pinterest, WhatsApp, Substack and the open web need a single place to recognize something they remember visually. Filing is optional at capture time. Collections stand alone, including wishlists.
 
-Open directly into Design Inspiration. Browse by format, search within a destination, sort by capture order or name, and switch between masonry and rows. Preview a result with its source, step through matching results and return to the same position.
+Open directly into Design Inspiration at the root URL. Each library destination, collection and wishlist has a URL that supports refresh and browser history. Settings is a dialog. Browse by format, search within a destination, sort by capture order or name, and switch between masonry and rows. Preview a result with its source, step through matching results and return to the same position.
 
 Capture an HTTP or HTTPS link to Inbox or a chosen collection. Keep one copy per normalized URL per collection. Show new saves across tabs on the same browser origin. Keep failed saves editable for retry and offer a local download of unreadable data. Home and All Bookmarks aggregate local records. Settings controls appearance. Favourites, Archive and Trash have navigation only.
 
 ## Browsing and capture
 
-Search matches all typed terms across the title, type, collection and saved URL. Here limits the search to the current destination. All searches the entire library. Closing search returns to the original format filter. The Add action defaults to Inbox. Pasting a single HTTP or HTTPS URL outside an editable field opens the same form for review. Nothing is saved until the user confirms.
+Search matches all typed terms across the title, type, collection and saved URL. Here limits the search to the current destination. All searches the entire library. Closing search returns to the original format filter. Add bookmark and the empty-state action preselect the current collection or wishlist. Home, All Bookmarks, global search and non-filing destinations default to Inbox. Pasting a single HTTP or HTTPS URL outside an editable field always opens an Inbox draft for review. You can change the destination before saving. Nothing is saved until the user confirms.
 
 | Action | Shortcut |
 | --- | --- |

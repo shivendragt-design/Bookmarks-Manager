@@ -33,3 +33,9 @@ Entries are chronological. The latest handoff lives in [CONTEXT.md](CONTEXT.md).
 - Fixed preview control movement across aspect ratios. Added native swipe browsing, compact text-only previews, distinct URL labels, focus restoration and long-title handling.
 - Added a mobile navigation drawer, scrollable filters, in-place search with a library scope, sidebar and search shortcuts, paste-to-draft, tooltip timing, pointer feedback and reduced-motion handling. Refreshed desktop and mobile screenshots.
 - Added link-label tests and Chromium coverage for shortcuts, focus, touch gestures, repeated taps, search layout and realistic links. Lint, type checking, all 12 Node tests, production build and the full Chromium suite passed. Touch was emulated. Physical devices and Safari remain unverified.
+
+## 2026-12-23 · Codex · Interaction review phase 5
+
+- Kept utility destinations visible while browsing the sidebar and drawer. Added collection-specific empty states, direct filing, destination URLs and browser history restoration.
+- Added thumbnail rows with source details, responsive metadata and new list and empty-state screenshots.
+- Lint, type checking, 12 Node tests, production build, expanded Chromium suite and formatting passed. Cold-cache Tools reloads at 390px and 1440px opened the requested destination with no unexpected layout shifts observed. No device or Safari run.

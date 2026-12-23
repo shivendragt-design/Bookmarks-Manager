@@ -80,7 +80,7 @@ export function Result({
   const description = useId();
   return (
     <button
-      className={list ? "f-row" : "f-tile"}
+      className={list ? "f-row library-row" : "f-tile"}
       aria-label={name}
       aria-describedby={link ? description : undefined}
       onClick={open}
@@ -92,9 +92,19 @@ export function Result({
       )}
       {list ? (
         <>
-          <span className="f-label">{name}</span>
-          <span className="f-meta">{link?.address ?? "Original concept"}</span>
-          <span className="f-meta">{global ? item.collection : item.kind}</span>
+          <span className="row-thumb" aria-hidden="true">
+            {link ? link.host[0].toUpperCase() : <Artwork item={item} />}
+          </span>
+          <span className="row-name">
+            <span className="f-label">{name}</span>
+            <span className="f-meta">
+              {link?.address ?? item.kind}
+              {global && " · " + item.collection}
+            </span>
+          </span>
+          <span className="f-meta row-detail">
+            {item.size ? item.size.join(" × ") : "Web"}
+          </span>
         </>
       ) : link ? (
         <LinkInfo item={item} showCollection={global} />
