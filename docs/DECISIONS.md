@@ -15,3 +15,11 @@ Codex and Buildlog agents working in this checkout maintain the same Markdown ha
 ## D004 · Independent local writes · Active · 2026-12-23
 
 Save one localStorage entry per collection and normalized URL to prevent stale tabs from replacing unrelated saves. Read the original links array in place to avoid a destructive migration. Preserve unreadable entries for recovery. Defer immutable IDs and move semantics to library management.
+
+## D005 · Stable previews and compact navigation · Active · 2026-12-23
+
+Keep preview controls fixed while the artwork changes. Use native scroll snap for swipes so the browser owns finger tracking and momentum. Use Base UI for the left drawer and tooltips to share focus, dismissal and hover timing behaviour. Keep native preview and capture dialogs. The app overrides Folio's mobile rail and wrapping filters to preserve room for content.
+
+## D006 · Local link recognition and paste · Active · 2026-12-23
+
+Derive link labels from user titles and URL segments until the media milestone. Avoid remote favicon lookups and preserve original records. Accept a single HTTP or HTTPS link from a user paste outside editable controls and open a draft. Require an explicit save.

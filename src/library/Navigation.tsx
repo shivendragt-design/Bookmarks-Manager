@@ -20,7 +20,9 @@ import {
   Archive,
   Trash2,
   Settings,
+  X,
 } from "lucide-react";
+import { Drawer } from "@base-ui/react/drawer";
 import { groups } from "./data";
 const icons: Record<string, typeof House> = {
   Home: House,
@@ -45,36 +47,72 @@ const icons: Record<string, typeof House> = {
   Trash: Trash2,
   Settings: Settings,
 };
+type NavProps = { page: string; go: (name: string) => void };
+function Links({ page, go }: NavProps) {
+  return (
+    <nav aria-label="Library navigation">
+      {Object.entries(groups).map(([group, items]) => (
+        <div key={group} role="group" aria-label={group}>
+          {group !== "More" && <p className="f-meta">{group}</p>}
+          {items.map((name) => {
+            const Icon = icons[name];
+            return (
+              <button
+                key={name}
+                className="f-nav"
+                aria-current={page === name ? "page" : undefined}
+                onClick={() => go(name)}
+              >
+                <Icon />
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
+  );
+}
 export default function Navigation({
   page,
   go,
-}: {
-  page: string;
-  go: (s: string) => void;
+  open,
+  setOpen,
+  trigger,
+  collapsed,
+}: NavProps & {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  trigger: React.RefObject<HTMLButtonElement | null>;
+  collapsed: boolean;
 }) {
   return (
-    <aside className="f-rail">
-      <nav aria-label="Library navigation">
-        {Object.entries(groups).map(([group, items]) => (
-          <div key={group} role="group" aria-label={group}>
-            {group !== "More" && <p className="f-meta">{group}</p>}
-            {items.map((name) => {
-              const Icon = icons[name];
-              return (
-                <button
-                  key={name}
-                  className="f-nav"
-                  aria-current={page === name ? "page" : undefined}
-                  onClick={() => go(name)}
-                >
-                  <Icon />
-                  {name}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-    </aside>
+    <>
+      <aside className="f-rail" hidden={collapsed}>
+        <Links page={page} go={go} />
+      </aside>
+      <Drawer.Root swipeDirection="left" open={open} onOpenChange={setOpen}>
+        <Drawer.Portal>
+          <Drawer.Backdrop className="drawer-shade" />
+          <Drawer.Viewport className="drawer-viewport">
+            <Drawer.Popup className="drawer" finalFocus={trigger}>
+              <div className="f-line f-between">
+                <Drawer.Title className="f-heading">Bookmarks</Drawer.Title>
+                <Drawer.Close className="icon" aria-label="Close navigation">
+                  <X />
+                </Drawer.Close>
+              </div>
+              <Links
+                page={page}
+                go={(name) => {
+                  setOpen(false);
+                  go(name);
+                }}
+              />
+            </Drawer.Popup>
+          </Drawer.Viewport>
+        </Drawer.Portal>
+      </Drawer.Root>
+    </>
   );
 }

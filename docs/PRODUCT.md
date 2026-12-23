@@ -6,4 +6,20 @@ Open directly into Design Inspiration. Browse by format, search within a destina
 
 Capture an HTTP or HTTPS link to Inbox or a chosen collection. Keep one copy per normalized URL per collection. Show new saves across tabs on the same browser origin. Keep failed saves editable for retry and offer a local download of unreadable data. Home and All Bookmarks aggregate local records. Settings controls appearance. Favourites, Archive and Trash have navigation only.
 
+## Browsing and capture
+
+Search matches all typed terms across the title, type, collection and saved URL. Here limits the search to the current destination. All searches the entire library. Closing search returns to the original format filter. The Add action defaults to Inbox. Pasting a single HTTP or HTTPS URL outside an editable field opens the same form for review. Nothing is saved until the user confirms.
+
+| Action | Shortcut |
+| --- | --- |
+| Search current destination | / |
+| Search entire library | Cmd/Ctrl + K |
+| Collapse the rail or toggle the mobile drawer | Cmd/Ctrl + B |
+| Paste a link into a new draft | Cmd/Ctrl + V |
+| Preview a focused item | Space or Enter |
+| Previous or next | Left or right arrow |
+| Close the current surface | Escape |
+
+## Future content
+
 Future content includes screenshots, websites, motion clips, micro-interactions, tools, Markdown skills, reading, books, fashion and technology. Preserve the source even when media cannot load.

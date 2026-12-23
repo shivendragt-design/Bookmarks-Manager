@@ -1,10 +1,14 @@
 # Frontend architecture
 
-Use Node 24 and pnpm. Run `pnpm install` and `pnpm dev`. Run `pnpm test` for local storage tests without a server. For production use `pnpm build` then `pnpm start`. Install Chromium with `pnpm exec playwright install chromium --only-shell` before running `node check.mjs`.
+Use Node 24 and pnpm. Run `pnpm install` and `pnpm dev`. Run `pnpm test` for local storage and link label tests without a server. For production use `pnpm build` then `pnpm start`. Install Chromium with `pnpm exec playwright install chromium --only-shell` before running `node check.mjs`.
 
 For browser checks, start the production build on a free port with `pnpm start -H 127.0.0.1 -p 3496`. In a second terminal run `APP_URL=http://127.0.0.1:3496 node check.mjs`. This avoids interference from the Next.js development overlay. Both tabs in the sync test share a Playwright browser context so they see the same local storage. The touch preview uses an isolated context. The script refreshes the screenshots in docs/.
 
 The App Router layout installs the theme before paint. Folio CSS resolves System with prefers-color-scheme. The server page mounts a client library with local navigation, derived results and native modal dialogs. Native selects and dialogs supply keyboard behaviour. Tailwind utilities handle composition.
+
+Base UI supplies the swipe-dismissable navigation drawer and grouped tooltips. Tooltips in native dialogs portal into the open dialog. The preview strip uses CSS scroll snap with media rendered only for the current and adjacent slides. Keyboard and button steps scroll instantly. The interaction checks in tests/interactions.mjs run through check.mjs with Chromium touch emulation.
+
+src/library/use-shortcuts.ts handles document shortcuts and paste events. It ignores unrelated pastes and leaves form editing to the browser. src/library/link-label.ts derives display text from local records without remote requests or a storage migration.
 
 src/library/data.ts describes the mock records. Array order represents capture order. WebP assets have dimensions recorded in sizes.json. The browser stores appearance and links on the current origin. Clearing site data removes them.
 

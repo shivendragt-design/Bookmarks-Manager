@@ -2,16 +2,20 @@ import { useState, useRef, useLayoutEffect } from "react";
 import { ArrowLeft, ArrowRight, X, ArrowUpRight } from "lucide-react";
 import { Bookmark, groups } from "./data";
 import { parseWebUrl, UnreadableBookmarkError } from "./bookmark-store";
-import Image from "next/image";
+import { Artwork, LinkInfo } from "./Media";
+import { Tool, ToolContainer } from "./Controls";
+
 export function Dialog({
   title,
   close,
   children,
   move,
+  linksOnly = false,
 }: {
   title: string;
   close: () => void;
   children: React.ReactNode;
+  linksOnly?: boolean;
   move?: (delta: number) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -19,22 +23,47 @@ export function Dialog({
     const trigger = document.activeElement as HTMLElement,
       el = ref.current!,
       y = window.scrollY;
+    const initial =
+      el.querySelector<HTMLInputElement>('input[name="url"]') ??
+      el.querySelector("h2")!;
+    initial.setAttribute("autofocus", "");
     el.showModal();
-    el.querySelector<HTMLInputElement>('input[name="url"]')?.focus();
+
     return () => {
       el.close();
       trigger?.focus({ preventScroll: true });
       window.scrollTo(0, y);
     };
   }, []);
+  function dismiss() {
+    const el = ref.current!;
+    if (
+      document.documentElement.dataset.input !== "pointer" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      close();
+      return;
+    }
+    if (el.dataset.closing) return;
+    el.dataset.closing = "true";
+    Promise.allSettled(el.getAnimations().map((anim) => anim.finished)).then(
+      () => {
+        if (el.open) close();
+      },
+    );
+  }
   return (
     <dialog
-      className={"f-dialog " + (move ? "viewer" : "")}
       ref={ref}
+      className={"f-dialog " + (move ? "viewer" : "")}
+      data-links-only={linksOnly || undefined}
       aria-labelledby="dialog-title"
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
       onClick={(e) => {
-        if (e.target !== ref.current) return;
+        if (e.target !== e.currentTarget) return;
         const rect = e.currentTarget.getBoundingClientRect();
         if (
           e.clientX < rect.left ||
@@ -42,93 +71,144 @@ export function Dialog({
           e.clientY < rect.top ||
           e.clientY > rect.bottom
         )
-          close();
+          dismiss();
       }}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowLeft") move?.(-1);
-        if (e.key === "ArrowRight") move?.(1);
+      onKeyDownCapture={(e) => {
+        if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          close();
+          return;
+        }
+        if (
+          move &&
+          (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
+          !e.altKey &&
+          !e.metaKey &&
+          !e.ctrlKey
+        ) {
+          e.preventDefault();
+          move(e.key === "ArrowLeft" ? -1 : 1);
+        }
       }}
     >
-      <div className="grid gap-4">
-        <div className="f-line f-between">
-          <h2 className="f-heading" id="dialog-title">
-            {title}
-          </h2>
-          <button className="icon" aria-label="Close" onClick={close}>
-            <X />
-          </button>
+      <ToolContainer value={ref}>
+        <div className="dialog-layout">
+          <div className="dialog-title">
+            <h2
+              tabIndex={-1}
+              id="dialog-title"
+              className="f-heading"
+              aria-live={move ? "polite" : undefined}
+            >
+              {title}
+            </h2>
+            <Tool label="Close" hint="Close · Esc" onClick={dismiss}>
+              <X />
+            </Tool>
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
+      </ToolContainer>
     </dialog>
   );
 }
-export function Media({ item }: { item: Bookmark }) {
-  const [failed, setFailed] = useState(false);
-  return item.size && !failed ? (
-    <Image
-      unoptimized
-      width={item.size[0]}
-      height={item.size[1]}
-      src={item.url}
-      alt={item.title}
-      onError={() => setFailed(true)}
-    />
-  ) : (
-    <span className="block p-6">
-      {item.size ? "Preview unavailable" : item.title}
-    </span>
-  );
-}
+
 export function Preview({
   items,
-  index,
-  setIndex,
+  initialIndex,
   close,
 }: {
   items: Bookmark[];
-  index: number;
-  setIndex: (n: number) => void;
+  initialIndex: number;
   close: () => void;
 }) {
+  const [index, setIndex] = useState(initialIndex);
+  const strip = useRef<HTMLDivElement>(null);
   const item = items[index];
-  const move = (delta: number) =>
-    setIndex((index + delta + items.length) % items.length);
+  // Native snap scrolling tracks the finger and handles momentum and cancellation.
+  // Keys and buttons jump immediately, even during a swipe.
+  useLayoutEffect(() => {
+    const el = strip.current!;
+    el.scrollLeft = el.clientWidth * initialIndex;
+  }, [initialIndex]);
+  function move(delta: number) {
+    const next = (index + delta + items.length) % items.length;
+    const el = strip.current!;
+    el.scrollTo({ left: el.clientWidth * next, behavior: "instant" });
+    setIndex(next);
+  }
   return (
-    <Dialog title={item.title} close={close} move={move}>
-      <Media key={item.url} item={item} />
-      <div className="f-line f-between">
+    <Dialog
+      title={item.size ? item.title : new URL(item.url).hostname}
+      close={close}
+      move={move}
+      linksOnly={items.every((entry) => !entry.size)}
+    >
+      <div
+        className="preview-strip"
+        ref={strip}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (!el.clientWidth) return;
+          const next = Math.round(el.scrollLeft / el.clientWidth);
+          if (next !== index && next >= 0 && next < items.length)
+            setIndex(next);
+        }}
+      >
+        {items.map((entry, i) => (
+          <div className="slide" key={i} aria-hidden={i !== index}>
+            {Math.abs(i - index) <= 1 &&
+              (entry.size ? (
+                <Artwork item={entry} />
+              ) : (
+                <LinkInfo item={entry} expanded />
+              ))}
+          </div>
+        ))}
+      </div>
+      <div className="preview-footer">
         <a
-          className="f-line"
           href={item.url}
+          aria-label={
+            item.size ? "Original concept · " + item.kind : "Open link"
+          }
           target="_blank"
           rel="noopener noreferrer"
         >
-          {item.url.startsWith("/art/")
-            ? "Original concept · " + item.kind
-            : new URL(item.url).hostname}
+          <span>
+            {item.size ? (
+              <>
+                <span className="source-prefix">Original concept · </span>
+                {item.kind}
+              </>
+            ) : (
+              "Open link"
+            )}
+          </span>
           <ArrowUpRight />
         </a>
-        <div className="f-line">
-          <button
-            className="f-btn"
-            aria-label="Previous"
+        <div className="stepper">
+          <Tool
+            className="step"
+            label="Previous"
+            hint="Previous · ←"
             disabled={items.length < 2}
             onClick={() => move(-1)}
           >
             <ArrowLeft />
-          </button>
+          </Tool>
           <span className="f-meta">
             {index + 1} / {items.length}
           </span>
-          <button
-            className="f-btn"
-            aria-label="Next"
+          <Tool
+            className="step"
+            label="Next"
+            hint="Next · →"
             disabled={items.length < 2}
             onClick={() => move(1)}
           >
             <ArrowRight />
-          </button>
+          </Tool>
         </div>
       </div>
     </Dialog>
@@ -137,8 +217,10 @@ export function Preview({
 export function Capture({
   close,
   save,
+  initialUrl,
 }: {
   close: () => void;
+  initialUrl: string;
   save: (b: Bookmark) => void;
 }) {
   const [error, setError] = useState(false);
@@ -181,6 +263,7 @@ export function Capture({
           <input
             className="f-field"
             name="url"
+            defaultValue={initialUrl}
             type="url"
             placeholder="https://"
             required
@@ -212,7 +295,11 @@ export function Capture({
           </p>
         )}
         <div className="f-line justify-end">
-          <button type="button" className="f-btn" onClick={close}>
+          <button
+            type="button"
+            className="f-btn"
+            onClick={(e) => e.currentTarget.closest("dialog")?.requestClose()}
+          >
             Cancel
           </button>
           <button className="f-btn f-primary">

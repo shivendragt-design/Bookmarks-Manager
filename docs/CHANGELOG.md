@@ -27,3 +27,9 @@ Entries are chronological. The latest handoff lives in [CONTEXT.md](CONTEXT.md).
 
 - Fixed the two-tab Playwright run by opening both pages in one explicit browser context. Added error monitoring for the second tab and touch page, and checked the downloaded recovery file against the damaged test record.
 - Lint, TypeScript, all nine Node tests and the full Chromium suite passed. The default production build passed after moving aside the old Turbopack cache. Browser checks ran against that fresh build.
+
+## 2026-12-23 · Codex · Interaction review phases 1–4
+
+- Fixed preview control movement across aspect ratios. Added native swipe browsing, compact text-only previews, distinct URL labels, focus restoration and long-title handling.
+- Added a mobile navigation drawer, scrollable filters, in-place search with a library scope, sidebar and search shortcuts, paste-to-draft, tooltip timing, pointer feedback and reduced-motion handling. Refreshed desktop and mobile screenshots.
+- Added link-label tests and Chromium coverage for shortcuts, focus, touch gestures, repeated taps, search layout and realistic links. Lint, type checking, all 12 Node tests, production build and the full Chromium suite passed. Touch was emulated. Physical devices and Safari remain unverified.

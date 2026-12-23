@@ -1,3 +1,8 @@
+import {
+  checkShortcuts,
+  checkTouch,
+  checkPasteAndLabels,
+} from "./tests/interactions.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -12,6 +17,11 @@ const page = await context.newPage();
 const errors = [];
 context.on("weberror", (event) => errors.push(event.error().message));
 const btn = (name) => page.getByRole("button", { name, exact: true });
+async function openInbox() {
+  await btn("Open navigation").click();
+  await btn("Inbox").click();
+  await page.getByRole("heading", { name: "Inbox" }).waitFor();
+}
 const press = (k) => page.keyboard.press(k);
 const decodeImages = async (tab) =>
   tab.evaluate(async () => {
@@ -47,6 +57,7 @@ console.log(
     document.body.scrollWidth,
   ]),
 );
+await checkShortcuts(page);
 await btn("Settings").click();
 await btn("Dark").click();
 await press("Escape");
@@ -110,10 +121,10 @@ for (const url of ["bad", "https://example.org", "https://example.org"]) {
   await btn("Save").click();
   if (url === "bad") await page.locator("#error").waitFor();
 }
-await btn("Inbox").click();
+await openInbox();
 assert.equal(await page.locator(".f-tile").count(), 1);
 await page.reload();
-await btn("Inbox").click();
+await openInbox();
 await btn("example.org").waitFor();
 await page.emulateMedia({ colorScheme: "dark" });
 await page.waitForFunction(
@@ -134,8 +145,12 @@ await touch.locator(".f-tile").first().tap();
 await touch.getByRole("button", { name: "Next", exact: true }).tap();
 await touch.getByRole("heading", { name: "Forma Architecture" }).waitFor();
 await touch.getByRole("button", { name: "Close", exact: true }).tap();
+await touch.locator("dialog").waitFor({ state: "detached" });
 await decodeImages(touch);
 await touch.screenshot({ path: "docs/mobile-dark.png" });
+touch.setDefaultTimeout(4000);
+await checkTouch(touch);
+await checkPasteAndLabels(touch);
 // Use two pages on the same origin so storage events run across real tabs.
 const second = await context.newPage();
 await second.goto(page.url());
@@ -182,7 +197,7 @@ assert.deepEqual(JSON.parse(await readFile(await download.path(), "utf8")), {
   links: "{damaged",
 });
 await page.reload();
-await btn("Inbox").click();
+await openInbox();
 await btn("Second tab").waitFor();
 assert.equal(await page.locator(".f-tile").count(), 2);
 assert.equal(
