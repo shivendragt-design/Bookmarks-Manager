@@ -20,7 +20,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 Read docs/PRODUCT.md and docs/ARCHITECTURE.md before changing behaviour. Keep the docs current. Follow Folio/AGENTS.md and read Folio/DESIGN.md, README.md, tokens.json and both stylesheets before UI changes. Keep the specimen separate. Preserve the Allo licence and artwork provenance.
 
-Use pnpm and strict TypeScript. Validate external URLs, render plain text and never inline untrusted markup. Keep backend services out of the local milestone.
+Use pnpm and strict TypeScript. Validate external URLs, render plain text and never inline untrusted markup. Keep storage local. The scoped preview Route Handler is the only server integration in this milestone. Preserve opt-in fetching and validate every destination, including covers and redirects.
 
 Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`. Run `node check.mjs` against the production server as described in [architecture](docs/ARCHITECTURE.md) to refresh screenshots and check interactions. Inspect narrow layouts, keyboard focus, dark mode and reduced motion.
 

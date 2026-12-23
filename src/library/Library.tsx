@@ -7,6 +7,7 @@ import { Filters } from "./Controls";
 import { Result } from "./Media";
 import { useShortcuts } from "./use-shortcuts";
 import { linkLabel } from "./link-label";
+import { usePreviews } from "./use-previews";
 import { useBookmarks } from "./use-bookmarks";
 import Navigation from "./Navigation";
 import { destination, filingOptions, navigate } from "./destinations";
@@ -92,6 +93,7 @@ export default function Library({ initialPage }: { initialPage: string }) {
     refresh,
     save: persist,
   } = useBookmarks();
+  const { previews, fetchPreview } = usePreviews(saved);
   const [notice, notify] = useState<{ text: string; visible: boolean } | null>(
     null,
   );
@@ -164,7 +166,12 @@ export default function Library({ initialPage }: { initialPage: string }) {
   const results = all.filter((b) => {
     if (selected !== "All" && b.kind !== selected) return false;
     if (!search?.query) return true;
+    const metadata = previews.get(b.url)?.data;
     const text = [
+      metadata?.title,
+      metadata?.description,
+      metadata?.site,
+      metadata?.author,
       b.title,
       b.kind,
       b.collection,
@@ -178,7 +185,10 @@ export default function Library({ initialPage }: { initialPage: string }) {
   if (sort === "Oldest") results.reverse();
   if (sort === "A–Z") {
     const title = (item: Bookmark) =>
-      item.size ? item.title : linkLabel(item.url, item.title).label;
+      item.size
+        ? item.title
+        : linkLabel(item.url, item.title, previews.get(item.url)?.data?.title)
+            .label;
     results.sort((a, b) => title(a).localeCompare(title(b)));
   }
   function reset() {
@@ -198,8 +208,13 @@ export default function Library({ initialPage }: { initialPage: string }) {
   function close() {
     show(null);
   }
-  function save(item: Bookmark) {
+  function save(item: Bookmark, fetchCover: boolean) {
     const duplicate = persist(item);
+    try {
+      localStorage.setItem("fetch-previews", String(fetchCover));
+    } catch {}
+    if (!duplicate && fetchCover && !previews.get(item.url)?.data)
+      void fetchPreview(item.url);
     close();
     notify({
       visible: true,
@@ -281,6 +296,7 @@ export default function Library({ initialPage }: { initialPage: string }) {
                 <Result
                   key={JSON.stringify([b.collection, b.url])}
                   item={b}
+                  preview={previews.get(b.url)}
                   list={list}
                   global={global}
                   open={() => show({ items: results, index: i })}
@@ -302,6 +318,8 @@ export default function Library({ initialPage }: { initialPage: string }) {
           ("items" in modal ? (
             <Preview
               items={modal.items}
+              previews={previews}
+              fetchPreview={fetchPreview}
               initialIndex={modal.index}
               close={close}
             />

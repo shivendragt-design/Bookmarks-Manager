@@ -1,5 +1,5 @@
 // Derive labels without fetching the destination or rewriting stored bookmarks.
-export function linkLabel(href: string, title: string) {
+export function linkLabel(href: string, title: string, extracted?: string) {
   const url = new URL(href);
   const host = url.hostname.replace(/^www\./, "");
   const path = url.pathname.replace(/^\/|\/$/g, "");
@@ -15,9 +15,10 @@ export function linkLabel(href: string, title: string) {
   const reel = host === "instagram.com" && parts[0] === "reel";
   const label = named
     ? title
-    : reel && last
-      ? "Reel · " + slug
-      : slug.replace(/[-_]+/g, " ").trim() || host;
+    : extracted ||
+      (reel && last
+        ? "Reel · " + slug
+        : slug.replace(/[-_]+/g, " ").trim() || host);
   const detail = path + url.search + url.hash;
   // Skip the subtitle when it is just a machine-readable copy of the label.
   const redundant =

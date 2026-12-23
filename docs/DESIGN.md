@@ -13,7 +13,7 @@ These app-specific variations live in src/app/globals.css. The Folio specimen an
 - [Empty collections](empty-mobile.png) use their navigation icon, one contextual hint and one filing action. Non-filing destinations offer a return to All Bookmarks. Search misses retain the query and offer Clear filters.
 - Search takes the heading slot. The first tile starts at 120px on a 390px phone. Keep captions legible with the Folio scrim and the smaller metadata style on mobile.
 - Reserve the same space for Previous, Next and Close across aspect ratios. Contain the artwork in a fixed stage. Use a smaller frame when the entire result set consists of links. Let long details scroll inside the frame.
-- Link tiles use a local monogram and host, a two-line title and optional path detail. Keep the complete title and destination available in the preview.
+- Web tiles reserve 176px before extraction, after a cover loads and on failure. Use a local monogram and host with a two-line title and description or path until a cover is available. Use the Folio caption over cover thumbnails. The [link viewer](link-preview.png) shows the uncropped image, title, credits, description and destination. Keep refresh controls inside the scrollable region.
 - Use restrained pointer feedback, coordinated tooltips and short dialog transitions. Keyboard and reduced-motion paths skip decorative transitions. Use native scrolling for the image strip and keep explicit controls available alongside swipes.
 
 [Artwork prompts](ARTWORK.md) document the fictional examples. Source links open local artwork or the saved external URL. Compare [light](light.png), [dark](dark.png) and [mobile light](mobile.png) and [mobile dark](mobile-dark.png).

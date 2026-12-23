@@ -1,3 +1,4 @@
+import { checkPreviews } from "./tests/previews.mjs";
 import {
   checkDestinations,
   checkShortcuts,
@@ -121,7 +122,7 @@ for (const url of ["bad", "https://example.org", "https://example.org"]) {
   await page
     .getByRole("combobox", { name: "Collection", exact: true })
     .selectOption("Inbox");
-  await page.getByLabel("URL").fill(url);
+  await page.getByLabel("URL", { exact: true }).fill(url);
   await btn("Save").click();
   if (url === "bad") await page.locator("#error").waitFor();
 }
@@ -211,6 +212,7 @@ assert.equal(
 assert.deepEqual(errors, []);
 await checkDestinations(context, page.url());
 assert.deepEqual(errors, []);
+await checkPreviews(browser, page.url());
 await context.close();
 await browser.close();
 console.log(

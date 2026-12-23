@@ -678,7 +678,7 @@ html:has(dialog[open]) {
 /* Keep a single frame size across every item in a text-only result set. */
 .viewer[data-links-only] {
   width: min(94vw, 520px);
-  height: min(84dvh, 390px);
+  height: min(84dvh, 680px);
   border: 1px solid var(--f-line);
   border-radius: 12px;
 }
@@ -767,4 +767,55 @@ html:has(dialog[open]) {
   .library-row .row-detail {
     display: none;
   }
+}
+
+/* Reserve the same space for saved links before and after enrichment. */
+.f-tile[data-web] {
+  height: 176px;
+  text-align: left;
+}
+.f-tile[data-web] > img {
+  height: 100%;
+  object-fit: cover;
+}
+.f-tile[data-web] .link-info {
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.f-tile[data-web] .link-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.f-tile[data-web] .f-caption,
+.f-tile[data-web] .f-caption span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.f-tile[data-web] .f-caption span {
+  font: var(--f-meta);
+}
+.link-info.expanded:has(img) {
+  gap: var(--f-s3);
+}
+.link-info.expanded img {
+  max-height: min(34dvh, 300px);
+}
+.link-info.expanded .f-line {
+  flex-wrap: wrap;
+}
+.f-dialog label.preview-option {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--f-s2);
+  cursor: pointer;
+}
+.preview-option input {
+  margin-top: 3px;
+  accent-color: var(--f-ink);
+}
+.preview-option .f-meta {
+  margin-top: var(--f-s1);
 }

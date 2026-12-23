@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, X, ArrowUpRight } from "lucide-react";
 import type { Bookmark } from "./data";
 import { filingOptions } from "./destinations";
 import { parseWebUrl, UnreadableBookmarkError } from "./bookmark-store";
+import type { PreviewState } from "./use-previews";
 import { Artwork, LinkInfo } from "./Media";
 import { Tool, ToolContainer } from "./Controls";
 
@@ -117,10 +118,14 @@ export function Dialog({
 export function Preview({
   items,
   initialIndex,
+  previews,
+  fetchPreview,
   close,
 }: {
   items: Bookmark[];
   initialIndex: number;
+  previews: Map<string, PreviewState>;
+  fetchPreview: (url: string) => void;
   close: () => void;
 }) {
   const [index, setIndex] = useState(initialIndex);
@@ -162,7 +167,14 @@ export function Preview({
               (entry.size ? (
                 <Artwork item={entry} />
               ) : (
-                <LinkInfo item={entry} expanded />
+                <LinkInfo
+                  item={entry}
+                  expanded
+                  preview={previews.get(entry.url)}
+                  refresh={
+                    i === index ? () => fetchPreview(entry.url) : undefined
+                  }
+                />
               ))}
           </div>
         ))}
@@ -224,9 +236,16 @@ export function Capture({
   close: () => void;
   initialUrl: string;
   collection: string;
-  save: (b: Bookmark) => void;
+  save: (b: Bookmark, fetchCover: boolean) => void;
 }) {
   const [error, setError] = useState(false);
+  const [automatic] = useState(() => {
+    try {
+      return localStorage.getItem("fetch-previews") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [failure, setFailure] = useState("");
   return (
     <Dialog title="Add bookmark" close={close}>
@@ -243,12 +262,15 @@ export function Capture({
             return;
           }
           try {
-            save({
-              url: url.href,
-              title: String(data.get("title")).trim() || url.hostname,
-              kind: "Web",
-              collection: String(data.get("collection")),
-            });
+            save(
+              {
+                url: url.href,
+                title: String(data.get("title")).trim() || url.hostname,
+                kind: "Web",
+                collection: String(data.get("collection")),
+              },
+              data.has("preview"),
+            );
           } catch (reason) {
             setFailure(
               reason instanceof UnreadableBookmarkError
@@ -295,6 +317,16 @@ export function Capture({
               <option key={s}>{s}</option>
             ))}
           </select>
+        </label>
+        <label className="preview-option">
+          <input type="checkbox" name="preview" defaultChecked={automatic} />
+          <span>
+            Fetch preview on save
+            <span className="f-meta block">
+              The app server visits this URL and loads its cover. This choice
+              applies to future saves.
+            </span>
+          </span>
         </label>
         {failure && (
           <p className="f-error" role="alert">

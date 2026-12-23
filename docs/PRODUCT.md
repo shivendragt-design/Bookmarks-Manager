@@ -20,6 +20,12 @@ Search matches all typed terms across the title, type, collection and saved URL.
 | Previous or next | Left or right arrow |
 | Close the current surface | Escape |
 
+## Link previews
+
+Fetch preview on save starts off. The checkbox remembers the last successful save preference on this origin. Enabling it sends the destination, including query parameters and excluding the fragment, to the app server after a new local save. Leave it off for private links. Existing links can be fetched individually from the viewer. Refresh and retry preserve the saved link and any last successful preview.
+
+Use public covers or direct images, titles, descriptions, authors and publication names when available. Keep custom titles first. Include extracted text in search and sort by the displayed title. Fall back to local labels for unavailable or restricted pages. Social previews depend on public metadata. No sign-in, page screenshots or video playback.
+
 ## Future content
 
 Future content includes screenshots, websites, motion clips, micro-interactions, tools, Markdown skills, reading, books, fashion and technology. Preserve the source even when media cannot load.

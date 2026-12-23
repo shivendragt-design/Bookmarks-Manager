@@ -39,3 +39,9 @@ Entries are chronological. The latest handoff lives in [CONTEXT.md](CONTEXT.md).
 - Kept utility destinations visible while browsing the sidebar and drawer. Added collection-specific empty states, direct filing, destination URLs and browser history restoration.
 - Added thumbnail rows with source details, responsive metadata and new list and empty-state screenshots.
 - Lint, type checking, 12 Node tests, production build, expanded Chromium suite and formatting passed. Cold-cache Tools reloads at 390px and 1440px opened the requested destination with no unexpected layout shifts observed. No device or Safari run.
+
+## 2026-12-23 · Codex · Interaction review phase 6
+
+- Added optional, remembered preview fetching after local save and manual fetch, refresh and retry for existing links. Integrated covers and metadata into grid, list, viewer, search and title sorting.
+- Added the Next.js preview route, bounded public HTML and raster image extraction, IndexedDB caching and tab updates. Updated AGENTS.md and the product, design, architecture, decision and roadmap documents.
+- Lint, type checking, all 17 Node tests, production build and the Chromium suite passed. Verified a live example.com title and a cover from the public Next.js repository. Checked delayed tile dimensions and mobile refresh visibility. See [mobile preview](link-preview.png). Social platforms and physical phones remain unverified.
