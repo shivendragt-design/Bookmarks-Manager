@@ -1,3 +1,12 @@
+import { linkButton } from "./tests/link-button.mjs";
+import { checkAccess } from "./tests/accessibility.mjs";
+import { checkGestures } from "./tests/gestures.mjs";
+import { checkSearch } from "./tests/search.mjs";
+import { checkCollections } from "./tests/collections.mjs";
+import { checkCapture } from "./tests/capture.mjs";
+import { checkPopups } from "./tests/popups.mjs";
+import { checkViewer } from "./tests/viewer.mjs";
+import { checkCards } from "./tests/cards.mjs";
 import { checkPreviews } from "./tests/previews.mjs";
 import {
   checkDestinations,
@@ -23,6 +32,11 @@ async function openInbox() {
   await btn("Open navigation").click();
   await btn("Inbox").click();
   await page.getByRole("heading", { name: "Inbox", exact: true }).waitFor();
+}
+async function choose(label, option) {
+  await page.getByRole("combobox", { name: label, exact: true }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+  await page.getByRole("listbox").waitFor({ state: "hidden" });
 }
 const press = (k) => page.keyboard.press(k);
 const decodeImages = async (tab) =>
@@ -52,6 +66,27 @@ assert(
   ),
 );
 await shot("light");
+assert.equal(
+  (await page.locator("h1").boundingBox()).x,
+  (await page.locator(".f-tile").first().boundingBox()).x,
+);
+assert.equal(
+  await page.locator("h1").evaluate((el) => getComputedStyle(el).fontSize),
+  "16px",
+);
+assert.equal(
+  await page.locator('.f-rail [aria-label="Collections"] .f-nav svg').count(),
+  0,
+);
+await btn("Hide sidebar").focus();
+await press("Enter");
+await page.waitForFunction(
+  () => document.activeElement?.ariaLabel === "Show sidebar",
+);
+await press("Enter");
+await page.waitForFunction(
+  () => document.activeElement?.ariaLabel === "Hide sidebar",
+);
 console.log(
   await page.evaluate(() => [
     document.fonts.check("14px Allo"),
@@ -73,10 +108,10 @@ assert.equal(
 );
 await btn("Web").click();
 assert.equal(await page.locator(".f-tile").count(), 5);
-await page.getByLabel("Sort", { exact: true }).selectOption("Oldest");
+await choose("Sort", "Oldest");
 await btn("List view").click();
 assert.equal(
-  await page.locator(".f-row").first().getAttribute("aria-label"),
+  await page.locator(".f-row .row-name .f-label").first().innerText(),
   "Bureau Portfolio",
 );
 await btn("Grid view").click();
@@ -85,7 +120,7 @@ await btn("Search").click();
 await page.getByRole("searchbox").fill("Chrome");
 assert.equal(await page.locator(".f-tile").count(), 1);
 await btn("Close search").click();
-await page.getByLabel("Sort", { exact: true }).selectOption("Recent");
+await choose("Sort", "Recent");
 const tile = page.locator(".f-tile").nth(4);
 await tile.focus();
 const y = await page.evaluate(() => scrollY);
@@ -102,10 +137,29 @@ await btn("System").click();
 await press("Escape");
 await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
 await page.reload();
-for (const width of [768, 683, 390, 360, 320, 195, 160]) {
+for (const width of [
+  1024, 961, 960, 912, 820, 768, 683, 390, 360, 320, 195, 160,
+]) {
   await page.setViewportSize({ width, height: 844 });
   await page.evaluate(() => window.scrollTo(0, 0));
-  if (width === 390) await shot("mobile");
+  assert.equal(await btn("Open navigation").isVisible(), width <= 960);
+  if (width === 820) {
+    await shot("tablet");
+    await btn("Open navigation").click();
+    await btn("Close navigation").click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+  }
+  if (width === 390) {
+    await shot("mobile");
+    const formats = page.locator(".formats");
+    await page.locator(".formats[data-right]:not([data-left])").waitFor();
+    assert.equal((await btn("All").boundingBox()).height, 44);
+    await formats.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+    await page.locator(".formats[data-left]:not([data-right])").waitFor();
+    await btn("Motion").click();
+    assert.equal(await btn("Motion").getAttribute("aria-pressed"), "true");
+    await btn("All").click();
+  }
   assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
   console.log(
     width,
@@ -119,12 +173,11 @@ await page.setViewportSize({ width: 390, height: 844 });
 for (const url of ["bad", "https://example.org", "https://example.org"]) {
   if (url !== "https://example.org" || !(await page.locator("dialog").count()))
     await btn("Add bookmark").click();
-  await page
-    .getByRole("combobox", { name: "Collection", exact: true })
-    .selectOption("Inbox");
+  await choose("Collection", "Inbox");
   await page.getByLabel("URL", { exact: true }).fill(url);
   await btn("Save").click();
   if (url === "bad") await page.locator("#error").waitFor();
+  else await page.locator("dialog").waitFor({ state: "detached" });
 }
 await openInbox();
 assert.equal(await page.locator(".f-tile").count(), 1);
@@ -203,7 +256,7 @@ assert.deepEqual(JSON.parse(await readFile(await download.path(), "utf8")), {
 });
 await page.reload();
 await page.getByRole("heading", { name: "Inbox", exact: true }).waitFor();
-await btn("Second tab").waitFor();
+await linkButton(page, "Second tab").waitFor();
 assert.equal(await page.locator(".f-tile").count(), 2);
 assert.equal(
   await page.evaluate(() => localStorage.getItem("links")),
@@ -212,6 +265,14 @@ assert.equal(
 assert.deepEqual(errors, []);
 await checkDestinations(context, page.url());
 assert.deepEqual(errors, []);
+await checkAccess(browser, page.url());
+await checkGestures(browser, page.url());
+await checkSearch(browser, page.url());
+await checkCollections(browser, page.url());
+await checkCapture(browser, page.url());
+await checkPopups(browser, page.url());
+await checkViewer(browser, page.url());
+await checkCards(browser, page.url());
 await checkPreviews(browser, page.url());
 await context.close();
 await browser.close();

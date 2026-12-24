@@ -14,6 +14,7 @@ function slug(name: string) {
 }
 
 export function destination(value: string | null | undefined) {
+  if (value && /^c-[a-f0-9-]{36}$/.test(value)) return value;
   return destinations.find((name) => slug(name) === value) ?? design;
 }
 

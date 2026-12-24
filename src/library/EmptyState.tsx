@@ -1,6 +1,6 @@
-import { filingOptions } from "./destinations";
+import type { Collections } from "./collections";
 import { icons } from "./Navigation";
-import { SearchX } from "lucide-react";
+import { Folder, SearchX } from "lucide-react";
 
 const hints: Record<string, string> = {
   Inbox: "Paste a link here to save it now and sort it later.",
@@ -27,19 +27,23 @@ const hints: Record<string, string> = {
 
 export function EmptyState({
   page,
+  model,
   filtered,
   add,
   browse,
   clear,
+  expand,
 }: {
   page: string;
+  model: Collections;
   filtered: boolean;
   add: () => void;
   browse: () => void;
   clear: () => void;
+  expand?: () => void;
 }) {
-  const Icon = filtered ? SearchX : icons[page];
-  const canFile = filingOptions.includes(page);
+  const Icon = filtered ? SearchX : (icons[page] ?? Folder);
+  const canFile = model.options.includes(page);
   return (
     <section className="empty-state">
       <Icon aria-hidden="true" />
@@ -47,7 +51,7 @@ export function EmptyState({
         {filtered
           ? "No matching bookmarks"
           : canFile
-            ? "Nothing in " + page + " yet"
+            ? "Nothing in " + model.name(page) + " yet"
             : page + " is empty"}
       </h2>
       <p className="f-meta">
@@ -55,6 +59,11 @@ export function EmptyState({
           ? "Try another search or clear your filters."
           : (hints[page] ?? "Keep your visual references together.")}
       </p>
+      {expand && (
+        <button className="f-btn f-primary" onClick={expand}>
+          Search entire library
+        </button>
+      )}
       <button
         className="f-btn"
         onClick={filtered ? clear : canFile ? add : browse}
@@ -62,7 +71,7 @@ export function EmptyState({
         {filtered
           ? "Clear filters"
           : canFile
-            ? "Add to " + page
+            ? "Add to " + model.name(page)
             : "Browse all bookmarks"}
       </button>
     </section>

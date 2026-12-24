@@ -1,28 +1,45 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
-import { Sun, Moon, Monitor, Check } from "lucide-react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { Sun, Moon, Monitor } from "lucide-react";
+import { feedback } from "./feedback";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { Header, type SearchState } from "./Header";
 import { Filters } from "./Controls";
+import { matchQuery, sourceOf } from "./search";
+import { SearchFilters } from "./SearchFilters";
 import { Result } from "./Media";
 import { useShortcuts } from "./use-shortcuts";
 import { linkLabel } from "./link-label";
 import { usePreviews } from "./use-previews";
 import { useBookmarks } from "./use-bookmarks";
+import { CollectionEditor } from "./CollectionEditor";
+import { Names, useCollections, type Draft } from "./collections";
 import Navigation from "./Navigation";
-import { destination, filingOptions, navigate } from "./destinations";
+import { destination, navigate } from "./destinations";
 import { EmptyState } from "./EmptyState";
 import { samples, filters, Bookmark } from "./data";
-import { Dialog, Preview, Capture } from "./Dialogs";
+import { Preview } from "./Preview";
+import { Dialog, Capture } from "./Dialogs";
 
-function Appearance({ close }: { close: () => void }) {
+function Appearance({
+  close,
+  singleKeys,
+  changeKeys,
+}: {
+  close: () => void;
+  singleKeys: boolean;
+  changeKeys: (value: boolean) => void;
+}) {
+  const [density, setDensity] = useState(
+    () => document.documentElement.dataset.density || "Standard",
+  );
   const [theme, set] = useState(
     () => document.documentElement.dataset.theme || "system",
   );
   return (
     <Dialog title="Settings" close={close}>
       <p className="f-label">Appearance</p>
-      <div className="f-line">
+      <div className="f-line" role="group" aria-label="Appearance">
         {["Light", "Dark", "System"].map((name, i) => {
           const Icon = [Sun, Moon, Monitor][i],
             value = name.toLowerCase();
@@ -45,15 +62,53 @@ function Appearance({ close }: { close: () => void }) {
           );
         })}
       </div>
+      <p className="f-label">Grid density</p>
+      <div className="f-line" role="group" aria-label="Grid density">
+        {["Compact", "Standard", "Large"].map((value) => (
+          <button
+            key={value}
+            className="f-chip"
+            aria-pressed={density === value}
+            onClick={() => {
+              setDensity(value);
+              document.documentElement.dataset.density = value;
+              try {
+                localStorage.setItem("grid-density", value);
+              } catch {}
+            }}
+          >
+            {value}
+          </button>
+        ))}
+      </div>
       <section className="shortcuts">
         <h3 className="f-label">Keyboard shortcuts</h3>
+        <label className="preview-option key-preference">
+          <input
+            type="checkbox"
+            checked={singleKeys}
+            onChange={(e) => changeKeys(e.target.checked)}
+          />
+          <span>Enable single-key shortcuts</span>
+        </label>
         <dl>
           {Object.entries({
-            "Search this collection": "/",
+            ...(singleKeys
+              ? {
+                  "Search this collection": "/",
+                  "Add bookmark": "N",
+                  "Zoom or fit image": "Z",
+                  "Toggle image details": "I",
+                }
+              : {}),
             "Search all bookmarks": "⌘ / Ctrl + K",
+            "Preview first search result": "Enter",
+            "Focus first search result": "↓",
             "Toggle navigation": "⌘ / Ctrl + B",
             "Paste a link": "⌘ / Ctrl + V",
             "Preview focused bookmark": "Space",
+            "Save bookmark": "⌘ / Ctrl + Enter",
+            "Pan when zoomed": "Shift + arrows",
             "Previous or next": "←  →",
             Dismiss: "Esc",
           }).map(([action, key]) => (
@@ -70,18 +125,29 @@ function Appearance({ close }: { close: () => void }) {
   );
 }
 export default function Library({ initialPage }: { initialPage: string }) {
-  const [page, setPage] = useState(initialPage),
+  const model = useCollections();
+  const [draft, manage] = useState<Draft | null>(null);
+  const dragRef = useRef<Bookmark | null>(null);
+  const [requested, setPage] = useState(initialPage),
     [filter, setFilter] = useState("All"),
     [sort, setSort] = useState("Recent"),
     [list, setList] = useState(false);
+  const page =
+    model.options.includes(requested) ||
+    ["Home", "All Bookmarks", "Favourites", "Archive", "Trash"].includes(
+      requested,
+    )
+      ? requested
+      : "All Bookmarks";
   const [search, setSearch] = useState<SearchState | null>(null);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const navTrigger = useRef<HTMLButtonElement>(null);
+  const [singleKeys, setSingleKeys] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [modal, show] = useState<
     | "settings"
-    | { url: string; collection: string }
+    | { url: string; collection: string; original?: Bookmark; moving?: boolean }
     | { items: Bookmark[]; index: number }
     | null
   >(null);
@@ -94,22 +160,24 @@ export default function Library({ initialPage }: { initialPage: string }) {
     save: persist,
   } = useBookmarks();
   const { previews, fetchPreview } = usePreviews(saved);
-  const [notice, notify] = useState<{ text: string; visible: boolean } | null>(
-    null,
-  );
   useEffect(() => {
-    const media = matchMedia("(max-width: 760px)");
+    function syncKeys() {
+      try {
+        setSingleKeys(localStorage.getItem("single-keys") !== "off");
+      } catch {}
+    }
+    queueMicrotask(syncKeys);
+    window.addEventListener("storage", syncKeys);
+    const media = matchMedia("(max-width: 960px)");
     function resize() {
       if (!media.matches) setDrawer(false);
     }
     media.addEventListener("change", resize);
-    return () => media.removeEventListener("change", resize);
+    return () => {
+      media.removeEventListener("change", resize);
+      window.removeEventListener("storage", syncKeys);
+    };
   }, []);
-  useEffect(() => {
-    if (!notice?.visible) return;
-    const id = setTimeout(() => notify({ ...notice, visible: false }), 3000);
-    return () => clearTimeout(id);
-  }, [notice]);
   useEffect(() => {
     function restore() {
       setPage(
@@ -127,10 +195,12 @@ export default function Library({ initialPage }: { initialPage: string }) {
     show({
       url: "",
       collection:
-        filingOptions.includes(page) && !search?.global ? page : "Inbox",
+        model.options.includes(page) && !search?.global ? page : "Inbox",
     });
   }
+  const beforeSearch = useRef(0);
   function openSearch(global: boolean) {
+    if (!search) beforeSearch.current = window.scrollY;
     setSearch((prev) => ({
       global,
       query: prev?.query ?? "",
@@ -140,21 +210,45 @@ export default function Library({ initialPage }: { initialPage: string }) {
     if (search)
       document.querySelector<HTMLInputElement>("header input")?.select();
   }
+  const restoreSearchFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!search && restoreSearchFocus.current) {
+      restoreSearchFocus.current = false;
+      window.scrollTo(0, beforeSearch.current);
+      searchTrigger.current?.focus({ preventScroll: true });
+    }
+  }, [search]);
   function closeSearch() {
+    restoreSearchFocus.current = true;
     setSearch(null);
-    requestAnimationFrame(() => searchTrigger.current?.focus());
   }
+  const transferFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!transferFocus.current) return;
+    transferFocus.current = false;
+    document
+      .querySelector<HTMLButtonElement>(
+        collapsed ? "header .sidebar-toggle" : ".rail-header .sidebar-toggle",
+      )
+      ?.focus({ preventScroll: true });
+  }, [collapsed]);
   function toggleNav() {
-    if (matchMedia("(max-width: 760px)").matches) setDrawer((value) => !value);
-    else setCollapsed((value) => !value);
+    if (matchMedia("(max-width: 960px)").matches) setDrawer((value) => !value);
+    else {
+      transferFocus.current =
+        !!document.activeElement?.matches(".sidebar-toggle");
+      setCollapsed((value) => !value);
+    }
   }
   useShortcuts({
-    modal: !!modal,
+    singleKeys,
+    modal: !!modal || !!draft,
     drawer,
     searching: !!search,
     toggleNav,
     openSearch,
     closeSearch,
+    add,
     capture: (url) => show({ url, collection: "Inbox" }),
   });
   const global = !!search?.global || ["Home", "All Bookmarks"].includes(page);
@@ -162,25 +256,31 @@ export default function Library({ initialPage }: { initialPage: string }) {
     (b) => global || b.collection === page,
   );
   const selected = search?.filter ?? filter;
-  const terms = search?.query.trim().toLowerCase().split(/\s+/) ?? [];
+  const matches = matchQuery(search?.query ?? "");
   const results = all.filter((b) => {
     if (selected !== "All" && b.kind !== selected) return false;
-    if (!search?.query) return true;
+    if (search?.global) {
+      if (
+        search.collection &&
+        search.collection !==
+          (model.name(b.collection) === "Unfiled" ? "Unfiled" : b.collection)
+      )
+        return false;
+      if (search.source && search.source !== sourceOf(b)) return false;
+    }
+    if (!search?.query.trim()) return true;
     const metadata = previews.get(b.url)?.data;
-    const text = [
+    return matches([
       metadata?.title,
       metadata?.description,
       metadata?.site,
       metadata?.author,
       b.title,
       b.kind,
-      b.collection,
-      b.size ? "" : b.url,
-      b.size ? "" : linkLabel(b.url, b.title).label,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return terms.every((term) => text.includes(term));
+      model.name(b.collection),
+      b.size ? undefined : b.url,
+      b.size ? undefined : linkLabel(b.url, b.title).label,
+    ]);
   });
   if (sort === "Oldest") results.reverse();
   if (sort === "A–Z") {
@@ -208,18 +308,46 @@ export default function Library({ initialPage }: { initialPage: string }) {
   function close() {
     show(null);
   }
-  function save(item: Bookmark, fetchCover: boolean) {
-    const duplicate = persist(item);
-    try {
-      localStorage.setItem("fetch-previews", String(fetchCover));
-    } catch {}
-    if (!duplicate && fetchCover && !previews.get(item.url)?.data)
+  function edit(item: Bookmark, moving = false) {
+    show({
+      url: item.url,
+      collection: item.collection,
+      original: item,
+      moving,
+    });
+  }
+  async function save(
+    item: Bookmark,
+    fetchCover: boolean,
+    original?: Bookmark,
+  ) {
+    const { duplicate, existing } = await persist(item, original);
+    if (!original) {
+      try {
+        localStorage.setItem("fetch-previews", String(fetchCover));
+      } catch {}
+    }
+    if (
+      !duplicate &&
+      fetchCover &&
+      original?.url !== item.url &&
+      !previews.get(item.url)?.data
+    )
       void fetchPreview(item.url);
     close();
-    notify({
-      visible: true,
-      text: (duplicate ? "Already in " : "Saved to ") + item.collection,
-    });
+    const message = duplicate
+      ? "Already in " + model.name(item.collection)
+      : !original
+        ? "Saved to " + model.name(item.collection)
+        : original.collection !== item.collection
+          ? "Moved to " + model.name(item.collection)
+          : "Bookmark updated";
+    feedback(
+      message,
+      false,
+      duplicate,
+      existing ? () => edit(existing) : undefined,
+    );
   }
   function downloadBackup() {
     const file = new Blob([JSON.stringify(unreadable)], {
@@ -233,119 +361,221 @@ export default function Library({ initialPage }: { initialPage: string }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return (
-    <Tooltip.Provider delay={450} closeDelay={60}>
-      <div className={collapsed ? "f-shell collapsed" : "f-shell"}>
-        <Navigation
-          page={page}
-          go={go}
-          open={drawer}
-          setOpen={setDrawer}
-          trigger={navTrigger}
-          collapsed={collapsed}
-        />
-        <main className="f-main">
-          <Header
-            page={page}
-            count={results.length}
-            search={search}
-            update={setSearch}
-            openSearch={openSearch}
-            closeSearch={closeSearch}
-            navTrigger={navTrigger}
-            searchTrigger={searchTrigger}
-            collapsed={collapsed}
-            toggleNav={toggleNav}
-            add={add}
-          />
-          {(unavailable || Object.keys(unreadable).length > 0) && (
-            <div className="f-line mt-3">
-              <p className="f-meta f-error" role="alert">
-                {unavailable
-                  ? "Can’t read browser storage. Allow site data and retry."
-                  : "Some bookmarks couldn’t be read. We left the stored data unchanged."}
-              </p>
-              {!unavailable && (
-                <button className="f-btn" onClick={downloadBackup}>
-                  Download recovery data
-                </button>
-              )}
-              <button className="f-btn" onClick={refresh}>
-                Retry
-              </button>
-            </div>
-          )}
-          {all.length > 0 && (
-            <Filters
-              key={page}
-              options={filters.filter(
-                (f) => f === "All" || all.some((b) => b.kind === f),
-              )}
-              filter={selected}
-              setFilter={(f) =>
-                search ? setSearch({ ...search, filter: f }) : setFilter(f)
-              }
-              sort={sort}
-              setSort={setSort}
-              list={list}
-              setList={setList}
-            />
-          )}
-          {results.length ? (
-            <div className={list ? "" : "f-grid"}>
-              {results.map((b, i) => (
-                <Result
-                  key={JSON.stringify([b.collection, b.url])}
-                  item={b}
-                  preview={previews.get(b.url)}
-                  list={list}
-                  global={global}
-                  open={() => show({ items: results, index: i })}
-                />
-              ))}
-            </div>
-          ) : ready && !unavailable ? (
-            <EmptyState
+    <Names value={model.name}>
+      <Tooltip.Provider delay={450} closeDelay={60}>
+        <div className={collapsed ? "f-shell collapsed" : "f-shell"}>
+          <button
+            className="skip-bookmarks f-btn f-primary"
+            onClick={() =>
+              document
+                .querySelector<HTMLElement>(
+                  "main .result .f-tile, main .result .library-row, main .empty-state button",
+                )
+                ?.focus()
+            }
+          >
+            Skip to bookmarks
+          </button>
+          {draft && (
+            <CollectionEditor
+              model={model}
+              draft={draft}
               page={page}
-              filtered={!!search || all.length > 0}
+              close={() => manage(null)}
+              go={go}
+            />
+          )}
+          <Navigation
+            model={model}
+            manage={(d) => {
+              setDrawer(false);
+              manage(d);
+            }}
+            dropLink={async (id) => {
+              const item = dragRef.current;
+              dragRef.current = null;
+              if (!item || item.collection === id) return;
+              try {
+                const { existing } = await persist(
+                  { ...item, collection: id },
+                  item,
+                );
+                if (existing)
+                  feedback(
+                    "Moved to " + model.name(id),
+                    false,
+                    false,
+                    async () => {
+                      try {
+                        await persist(item, existing);
+                        feedback("Move undone");
+                      } catch {
+                        feedback("Couldn’t undo move.", true);
+                      }
+                    },
+                    "Undo",
+                  );
+              } catch {
+                feedback(
+                  "Couldn’t move. Check for a duplicate or newer edit.",
+                  true,
+                );
+              }
+            }}
+            page={page}
+            go={go}
+            open={drawer}
+            setOpen={setDrawer}
+            trigger={navTrigger}
+            toggleNav={toggleNav}
+            collapsed={collapsed}
+          />
+          <main className="f-main">
+            <Header
+              singleKeys={singleKeys}
+              page={model.name(page)}
+              count={results.length}
+              previewFirst={() => show({ items: results, index: 0 })}
+              search={search}
+              update={setSearch}
+              openSearch={openSearch}
+              closeSearch={closeSearch}
+              navTrigger={navTrigger}
+              searchTrigger={searchTrigger}
+              collapsed={collapsed}
+              toggleNav={toggleNav}
               add={add}
-              browse={() => go("All Bookmarks")}
-              clear={reset}
             />
-          ) : null}
-        </main>
-        {modal &&
-          typeof modal === "object" &&
-          ("items" in modal ? (
-            <Preview
-              items={modal.items}
-              previews={previews}
-              fetchPreview={fetchPreview}
-              initialIndex={modal.index}
+            {(unavailable || Object.keys(unreadable).length > 0) && (
+              <div className="f-line mt-3">
+                <p className="f-meta f-error" role="alert">
+                  {unavailable
+                    ? "Can’t read browser storage. Allow site data and retry."
+                    : "Some bookmarks couldn’t be read. We left the stored data unchanged."}
+                </p>
+                {!unavailable && (
+                  <button className="f-btn" onClick={downloadBackup}>
+                    Download recovery data
+                  </button>
+                )}
+                <button className="f-btn" onClick={refresh}>
+                  Retry
+                </button>
+              </div>
+            )}
+            {search?.global && (
+              <SearchFilters
+                items={all}
+                search={search}
+                update={setSearch}
+                name={model.name}
+              />
+            )}
+            {all.length > 0 && (
+              <Filters
+                key={page}
+                options={filters.filter(
+                  (f) => f === "All" || all.some((b) => b.kind === f),
+                )}
+                filter={selected}
+                setFilter={(f) =>
+                  search ? setSearch({ ...search, filter: f }) : setFilter(f)
+                }
+                sort={sort}
+                setSort={setSort}
+                list={list}
+                setList={setList}
+              />
+            )}
+            {results.length ? (
+              <div className={list ? "" : "f-grid"}>
+                {results.map((b, i) => (
+                  <Result
+                    dragRef={dragRef}
+                    key={JSON.stringify([b.collection, b.url])}
+                    item={b}
+                    preview={previews.get(b.url)}
+                    feedback={feedback}
+                    edit={edit}
+                    list={list}
+                    global={global}
+                    open={() => show({ items: results, index: i })}
+                  />
+                ))}
+              </div>
+            ) : ready && !unavailable ? (
+              <EmptyState
+                model={model}
+                page={page}
+                filtered={!!search || all.length > 0}
+                add={add}
+                browse={() => go("All Bookmarks")}
+                expand={
+                  search && !global && search.query.trim()
+                    ? () => openSearch(true)
+                    : undefined
+                }
+                clear={
+                  search
+                    ? () => {
+                        setSearch({
+                          global: search.global,
+                          query: "",
+                          filter: "All",
+                        });
+                        document
+                          .querySelector<HTMLInputElement>("header input")
+                          ?.focus();
+                      }
+                    : reset
+                }
+              />
+            ) : null}
+          </main>
+          {modal &&
+            typeof modal === "object" &&
+            ("items" in modal ? (
+              <Preview
+                singleKeys={singleKeys}
+                items={modal.items}
+                edit={edit}
+                previews={previews}
+                fetchPreview={fetchPreview}
+                initialIndex={modal.index}
+                close={close}
+              />
+            ) : (
+              <Capture
+                model={model}
+                initialUrl={modal.url}
+                original={modal.original}
+                moving={modal.moving}
+                saved={saved}
+                previews={previews}
+                collection={modal.collection}
+                save={save}
+                close={close}
+              />
+            ))}
+          {modal === "settings" && (
+            <Appearance
               close={close}
+              singleKeys={singleKeys}
+              changeKeys={(value) => {
+                setSingleKeys(value);
+                try {
+                  localStorage.setItem("single-keys", value ? "on" : "off");
+                } catch {
+                  feedback(
+                    "Shortcut preference applies to this tab only.",
+                    true,
+                  );
+                }
+              }}
             />
-          ) : (
-            <Capture
-              initialUrl={modal.url}
-              collection={modal.collection}
-              save={save}
-              close={close}
-            />
-          ))}
-        {modal === "settings" && <Appearance close={close} />}
-        <div
-          className="notice"
-          role="status"
-          data-visible={!!notice?.visible}
-          aria-hidden={!notice?.visible}
-        >
-          {notice && (
-            <>
-              <Check />
-              {notice.text}
-            </>
           )}
         </div>
-      </div>
-    </Tooltip.Provider>
+      </Tooltip.Provider>
+    </Names>
   );
 }

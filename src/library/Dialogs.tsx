@@ -1,23 +1,31 @@
 import { useState, useRef, useLayoutEffect } from "react";
-import { ArrowLeft, ArrowRight, X, ArrowUpRight } from "lucide-react";
-import type { Bookmark } from "./data";
-import { filingOptions } from "./destinations";
-import { parseWebUrl, UnreadableBookmarkError } from "./bookmark-store";
+import { X, Link2 } from "lucide-react";
+import { type Bookmark } from "./data";
+import type { Collections } from "./collections";
 import type { PreviewState } from "./use-previews";
-import { Artwork, LinkInfo } from "./Media";
-import { Tool, ToolContainer } from "./Controls";
+import { linkLabel } from "./link-label";
+import {
+  parseWebUrl,
+  EditConflict,
+  UnreadableBookmarkError,
+} from "./bookmark-store";
+import { Picker, Tool, ToolContainer } from "./Controls";
 
 export function Dialog({
   title,
   close,
   children,
   move,
-  linksOnly = false,
+  tools,
+  onShortcut,
+  busy = false,
 }: {
   title: string;
   close: () => void;
   children: React.ReactNode;
-  linksOnly?: boolean;
+  busy?: boolean;
+  tools?: React.ReactNode;
+  onShortcut?: (event: React.KeyboardEvent<HTMLDialogElement>) => void;
   move?: (delta: number) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -26,6 +34,7 @@ export function Dialog({
       el = ref.current!,
       y = window.scrollY;
     const initial =
+      el.querySelector<HTMLElement>("[data-initial]") ??
       el.querySelector<HTMLInputElement>('input[name="url"]') ??
       el.querySelector("h2")!;
     initial.setAttribute("autofocus", "");
@@ -38,6 +47,7 @@ export function Dialog({
     };
   }, []);
   function dismiss() {
+    if (busy) return;
     const el = ref.current!;
     if (
       document.documentElement.dataset.input !== "pointer" ||
@@ -58,7 +68,6 @@ export function Dialog({
     <dialog
       ref={ref}
       className={"f-dialog " + (move ? "viewer" : "")}
-      data-links-only={linksOnly || undefined}
       aria-labelledby="dialog-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -76,18 +85,23 @@ export function Dialog({
           dismiss();
       }}
       onKeyDownCapture={(e) => {
+        if (
+          e.currentTarget.querySelector(
+            '[role="combobox"][aria-expanded="true"]',
+          )
+        )
+          return;
+        if (busy) return;
         if (e.key === "Escape" && !e.nativeEvent.isComposing) {
           e.preventDefault();
           close();
           return;
         }
-        if (
-          move &&
-          (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
-          !e.altKey &&
-          !e.metaKey &&
-          !e.ctrlKey
-        ) {
+        if (e.nativeEvent.isComposing || e.altKey || e.metaKey || e.ctrlKey)
+          return;
+        onShortcut?.(e);
+        if (e.defaultPrevented) return;
+        if (move && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
           e.preventDefault();
           move(e.key === "ArrowLeft" ? -1 : 1);
         }
@@ -104,7 +118,13 @@ export function Dialog({
             >
               {title}
             </h2>
-            <Tool label="Close" hint="Close · Esc" onClick={dismiss}>
+            {tools}
+            <Tool
+              disabled={busy}
+              label="Close"
+              hint="Close · Esc"
+              onClick={dismiss}
+            >
               <X />
             </Tool>
           </div>
@@ -115,129 +135,54 @@ export function Dialog({
   );
 }
 
-export function Preview({
-  items,
-  initialIndex,
-  previews,
-  fetchPreview,
-  close,
-}: {
-  items: Bookmark[];
-  initialIndex: number;
-  previews: Map<string, PreviewState>;
-  fetchPreview: (url: string) => void;
-  close: () => void;
-}) {
-  const [index, setIndex] = useState(initialIndex);
-  const strip = useRef<HTMLDivElement>(null);
-  const item = items[index];
-  // Native snap scrolling tracks the finger and handles momentum and cancellation.
-  // Keys and buttons jump immediately, even during a swipe.
-  useLayoutEffect(() => {
-    const el = strip.current!;
-    el.scrollLeft = el.clientWidth * initialIndex;
-  }, [initialIndex]);
-  function move(delta: number) {
-    const next = (index + delta + items.length) % items.length;
-    const el = strip.current!;
-    el.scrollTo({ left: el.clientWidth * next, behavior: "instant" });
-    setIndex(next);
-  }
-  return (
-    <Dialog
-      title={item.size ? item.title : new URL(item.url).hostname}
-      close={close}
-      move={move}
-      linksOnly={items.every((entry) => !entry.size)}
-    >
-      <div
-        className="preview-strip"
-        ref={strip}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          if (!el.clientWidth) return;
-          const next = Math.round(el.scrollLeft / el.clientWidth);
-          if (next !== index && next >= 0 && next < items.length)
-            setIndex(next);
-        }}
-      >
-        {items.map((entry, i) => (
-          <div className="slide" key={i} aria-hidden={i !== index}>
-            {Math.abs(i - index) <= 1 &&
-              (entry.size ? (
-                <Artwork item={entry} />
-              ) : (
-                <LinkInfo
-                  item={entry}
-                  expanded
-                  preview={previews.get(entry.url)}
-                  refresh={
-                    i === index ? () => fetchPreview(entry.url) : undefined
-                  }
-                />
-              ))}
-          </div>
-        ))}
-      </div>
-      <div className="preview-footer">
-        <a
-          href={item.url}
-          aria-label={
-            item.size ? "Original concept · " + item.kind : "Open link"
-          }
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>
-            {item.size ? (
-              <>
-                <span className="source-prefix">Original concept · </span>
-                {item.kind}
-              </>
-            ) : (
-              "Open link"
-            )}
-          </span>
-          <ArrowUpRight />
-        </a>
-        <div className="stepper">
-          <Tool
-            className="step"
-            label="Previous"
-            hint="Previous · ←"
-            disabled={items.length < 2}
-            onClick={() => move(-1)}
-          >
-            <ArrowLeft />
-          </Tool>
-          <span className="f-meta">
-            {index + 1} / {items.length}
-          </span>
-          <Tool
-            className="step"
-            label="Next"
-            hint="Next · →"
-            disabled={items.length < 2}
-            onClick={() => move(1)}
-          >
-            <ArrowRight />
-          </Tool>
-        </div>
-      </div>
-    </Dialog>
-  );
-}
 export function Capture({
+  model,
   close,
   save,
   initialUrl,
+  original,
+  moving,
+  saved,
+  previews,
   collection,
 }: {
   close: () => void;
+  original?: Bookmark;
+  moving?: boolean;
+  saved: Bookmark[];
+  previews: Map<string, PreviewState>;
   initialUrl: string;
   collection: string;
-  save: (b: Bookmark, fetchCover: boolean) => void;
+  model: Collections;
+  save: (
+    b: Bookmark,
+    fetchCover: boolean,
+    original?: Bookmark,
+  ) => Promise<void>;
 }) {
+  const [destination, setDestination] = useState(
+    model.options.includes(collection) ? collection : "Inbox",
+  );
+  const [urlText, setUrlText] = useState(initialUrl);
+  const [busy, setBusy] = useState(false);
+  const parsed = parseWebUrl(urlText);
+  const cached = parsed ? previews.get(parsed.href)?.data : undefined;
+  const sameUrl = original && parsed?.href === original.url;
+  const duplicate =
+    parsed &&
+    saved.find(
+      (b) =>
+        b.url === parsed.href &&
+        b.collection === destination &&
+        !(sameUrl && destination === original.collection),
+    );
+  const title =
+    original && original.title !== new URL(original.url).hostname
+      ? original.title
+      : "";
+  const suggestion = parsed
+    ? linkLabel(parsed.href, parsed.hostname, cached?.title).label
+    : "";
   const [error, setError] = useState(false);
   const [automatic] = useState(() => {
     try {
@@ -248,86 +193,164 @@ export function Capture({
   });
   const [failure, setFailure] = useState("");
   return (
-    <Dialog title="Add bookmark" close={close}>
+    <Dialog
+      title={
+        moving ? "Move bookmark" : original ? "Edit bookmark" : "Add bookmark"
+      }
+      close={close}
+      busy={busy}
+    >
       <form
         className="grid gap-4"
         noValidate
-        onSubmit={(e) => {
+        aria-busy={busy}
+        onKeyDown={(e) => {
+          if (
+            e.key === "Enter" &&
+            (e.metaKey || e.ctrlKey) &&
+            !e.nativeEvent.isComposing &&
+            !e.currentTarget.querySelector('[aria-expanded="true"]')
+          ) {
+            e.preventDefault();
+            if (!e.repeat) e.currentTarget.requestSubmit();
+          }
+        }}
+        onSubmit={async (e) => {
           e.preventDefault();
+          if (busy || (duplicate && original)) return;
           const data = new FormData(e.currentTarget);
-          const url = parseWebUrl(String(data.get("url")));
+          const url = parsed;
           if (!url) {
             setError(true);
             setFailure("");
             return;
           }
+          setBusy(true);
           try {
-            save(
+            await save(
               {
                 url: url.href,
-                title: String(data.get("title")).trim() || url.hostname,
+                title:
+                  moving && original
+                    ? original.title
+                    : String(data.get("title")).trim() || url.hostname,
                 kind: "Web",
-                collection: String(data.get("collection")),
+                collection: destination,
               },
               data.has("preview"),
+              original,
             );
           } catch (reason) {
+            setBusy(false);
             setFailure(
-              reason instanceof UnreadableBookmarkError
-                ? "An unreadable copy exists here. Choose another collection to keep both."
-                : reason instanceof DOMException &&
-                    reason.name === "QuotaExceededError"
-                  ? "Bookmark wasn’t saved. Free up browser storage and retry."
-                  : "Bookmark wasn’t saved. Check site storage permissions and retry.",
+              reason instanceof EditConflict
+                ? reason.message
+                : reason instanceof UnreadableBookmarkError
+                  ? "An unreadable copy exists here. Choose another collection to keep both."
+                  : reason instanceof DOMException &&
+                      reason.name === "QuotaExceededError"
+                    ? "Bookmark wasn’t saved. Free up browser storage and retry."
+                    : "Bookmark wasn’t saved. Check site storage permissions and retry.",
             );
           }
         }}
       >
-        <label>
-          URL
-          <input
-            className="f-field"
-            name="url"
-            defaultValue={initialUrl}
-            type="url"
-            placeholder="https://"
-            required
-            aria-invalid={error}
-            aria-describedby={error ? "error" : undefined}
-            onChange={() => setError(false)}
-          />
-        </label>
-        {error && (
-          <span id="error" role="alert" className="f-error">
-            Enter a valid HTTP or HTTPS URL.
-          </span>
+        {moving && original ? (
+          <div className="draft-source">
+            <Link2 />
+            <div>
+              <p className="f-label">
+                {linkLabel(original.url, original.title, cached?.title).label}
+              </p>
+              <p className="f-meta">
+                {parsed?.hostname} · {model.name(original.collection)}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <label>
+              URL
+              <input
+                className="f-field"
+                name="url"
+                value={urlText}
+                autoComplete="off"
+                spellCheck={false}
+                type="url"
+                placeholder="https://"
+                required
+                aria-invalid={error}
+                aria-describedby={error ? "error" : undefined}
+                onChange={(e) => {
+                  setError(false);
+                  setUrlText(e.target.value);
+                  setFailure("");
+                }}
+              />
+            </label>
+            {error && (
+              <span id="error" role="alert" className="f-error">
+                Enter a valid HTTP or HTTPS URL.
+              </span>
+            )}
+            <label>
+              Title (optional)
+              <input
+                className="f-field"
+                name="title"
+                defaultValue={title}
+                placeholder={suggestion || "Use link title"}
+                data-initial={original ? "" : undefined}
+              />
+            </label>
+          </>
         )}
-        <label>
-          Title (optional)
-          <input className="f-field" name="title" />
-        </label>
-        <label>
-          Collection
-          <select
-            defaultValue={collection}
+        <div className="grid gap-1">
+          <span>Collection</span>
+          <Picker
+            variant="collection"
+            label="Collection"
             name="collection"
-            className="f-field"
-          >
-            {filingOptions.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label className="preview-option">
-          <input type="checkbox" name="preview" defaultChecked={automatic} />
-          <span>
-            Fetch preview on save
-            <span className="f-meta block">
-              The app server visits this URL and loads its cover. This choice
-              applies to future saves.
+            value={destination}
+            change={(value) => {
+              setDestination(value);
+              setFailure("");
+            }}
+            options={model.options.map((value) => ({
+              value,
+              label: model.name(value),
+              section:
+                value ===
+                model.active.find((r) => r.section === "Collections")?.id
+                  ? "Collections"
+                  : value ===
+                      model.active.find((r) => r.section === "Wishlist")?.id
+                    ? "Wishlist"
+                    : undefined,
+            }))}
+          />
+        </div>
+        {duplicate && (
+          <p className="f-meta" role="status">
+            Already in {model.name(destination)}.{" "}
+            {original
+              ? "Choose another collection or URL."
+              : "The existing bookmark will keep its title."}
+          </p>
+        )}
+        {!sameUrl && (
+          <label className="preview-option">
+            <input type="checkbox" name="preview" defaultChecked={automatic} />
+            <span>
+              Fetch preview on save
+              <span className="f-meta block">
+                The app server visits this URL and loads its cover.
+                {!original && " This choice applies to future saves."}
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+        )}
         {failure && (
           <p className="f-error" role="alert">
             {failure}
@@ -336,13 +359,29 @@ export function Capture({
         <div className="f-line justify-end">
           <button
             type="button"
+            disabled={busy}
             className="f-btn"
             onClick={(e) => e.currentTarget.closest("dialog")?.requestClose()}
           >
             Cancel
           </button>
-          <button className="f-btn f-primary">
-            {failure ? "Retry save" : "Save"}
+          <button
+            aria-keyshortcuts="Meta+Enter Control+Enter"
+            className="f-btn f-primary"
+            disabled={
+              busy ||
+              !model.options.includes(destination) ||
+              !!(duplicate && original) ||
+              (!!moving && destination === collection)
+            }
+          >
+            {failure
+              ? "Retry save"
+              : moving
+                ? "Move"
+                : original
+                  ? "Save changes"
+                  : "Save"}
           </button>
         </div>
       </form>

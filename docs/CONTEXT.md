@@ -1,6 +1,6 @@
 # Bookmarks Manager handoff
 
-Updated 2026-12-23 by Codex
+Updated 2026-12-24 by Codex
 
 ## Current state
 
@@ -8,18 +8,30 @@ The first browsing milestone works locally. Design Inspiration has 27 original c
 
 New saves sync between tabs without rewriting the legacy array. Unreadable records can be downloaded for recovery. Failed saves remain editable for retry. Use the same checkout in both apps and check Git before switching branches or machines.
 
-The first six interaction phases are implemented in this checkout. Mobile uses a navigation drawer, one scrollable format row and stable swipe previews. Search replaces the heading. Use / for the current destination or Cmd/Ctrl+K for the library. Settings lists shortcuts. Pasting a single web URL outside a field opens a draft. URL labels and monograms are computed locally.
+Phases 1–14 are implemented. Phases 7–14 form a single frontend milestone with tests, screenshots and shared memory. Wait for the user's next requested fix or change.
 
-Destination URLs and history restore collections. Add preselects the current collection. Paste targets Inbox. Archive, Trash and Settings remain visible on normal-height screens.
+Destination URLs restore collections. Add defaults to the current collection. Pasting a web URL opens an Inbox draft. Keep title hints local. Preview fetching is opt-in. Cache public metadata and covers separately in IndexedDB. See D008.
 
-Phase 6 adds optional rich link previews. Enable Fetch preview on save in Add bookmark to remember the preference. Existing links support individual fetch, refresh and retry. Bookmarks stay in localStorage. Public text and covers are cached separately in IndexedDB. See [mobile preview](link-preview.png) and [D008](DECISIONS.md).
+Follow [Folio conventions](DESIGN.md) for the compact rail, drawer through 960px, inset search scope, neutral focus borders and softer group titles. Reuse Picker and feedback.tsx. Keep errors inline. [Card menus](card-actions.png) support ellipsis, right-click, Shift+F10 and long press. UI SDK agent access is test-only.
+
+Use Z to zoom, I for details and Shift + arrows to pan in the [viewer](viewer.png). Settings lists shortcuts and remembers grid density.
+
+Phase 10 adds [Edit](edit-bookmark.png) and [Move to…](move-bookmark.png) for locally saved links. Use N to capture and Cmd/Ctrl+Enter to submit. Edit from a card, the viewer or the save notification. Keep the original snapshot object for stale-edit checks. See D013.
+
+Phase 11 adds [collection editing](collection-editor.png), optional icons, collapsible groups, reordering, bookmark drops and Undo. Deleted collections leave records in All Bookmarks as Unfiled. See D014.
+
+Phase 12 adds [global search refinements](search-library.png). Use / for this destination or Cmd/Ctrl+K for the library. Filter by collection, source and format. Double quotes match phrases. Use Enter to preview or Down to focus the first result. Search stays in memory. See D015.
+
+Phase 13 adds left-gutter drawer opening, double-tap zoom and pull-down dismissal on fitted images. Keep native swipe browsing, zoomed panning and explicit controls. See D016.
+
+Phase 14 adds Skip to bookmarks, optional character shortcuts in Settings, viewer focus, caption contrast and automated accessibility checks. See D017.
 
 ## Verification
 
-Lint, type checking, all 17 Node tests, the production build and full Chromium suite passed. Coverage includes delayed media geometry, reload, search, custom titles, retries, opt-out, keyboard navigation, touch emulation, themes and storage recovery. Live title and cover checks passed on example.com and the Next.js GitHub repository respectively. See [run instructions](ARCHITECTURE.md).
+Lint, type checking, all 24 Node tests, production build, formatting and the full Chromium suite passed. Checks include ten axe-core scans, keyboard focus, shortcut preferences, forced colours, reduced motion and touch gestures. See [run instructions](ARCHITECTURE.md).
 
 ## Next handoff
 
-No active blocker. Safari, physical phones and live social sources remain untested. Previews rely on public metadata or direct images. The local route needs quotas and egress controls before public deployment. Accounts and media jobs remain deferred. Library management is the next proposed [roadmap](ROADMAP.md) milestone.
+The planned frontend phases are complete. Library management is proposed in the [roadmap](ROADMAP.md). No further scope is approved. Keep backend expansion deferred. Screen reader speech, Safari, physical devices and live social platforms remain unverified. Add quotas and egress controls before deploying previews publicly.
 
 Read [decisions](DECISIONS.md) and [recent changes](CHANGELOG.md) with the [shared workflow](../AGENTS.md).

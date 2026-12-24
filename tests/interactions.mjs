@@ -1,3 +1,4 @@
+import { linkButton } from "./link-button.mjs";
 import assert from "node:assert/strict";
 const button = (tab, name) => tab.getByRole("button", { name, exact: true });
 const focused = async (locator) =>
@@ -58,7 +59,10 @@ export async function checkShortcuts(page) {
   assert.equal(await page.locator(".f-tile").count(), 0);
   await key("Meta+k");
   await btn("Liquid Chrome").waitFor();
-  assert.equal(await page.getByLabel("Search scope").inputValue(), "all");
+  assert.equal(
+    await page.getByRole("combobox", { name: "Search scope" }).innerText(),
+    "All",
+  );
   await key("Escape");
   await page.getByRole("heading", { name: "Tools", exact: true }).waitFor();
   await btn("Design Inspiration").click();
@@ -87,6 +91,17 @@ export async function checkTouch(touch) {
   assert.deepEqual(await btn("Next").boundingBox(), rect);
   await nextTap();
   await touch.getByRole("heading", { name: "Lunar Cat" }).waitFor();
+  await btn("Zoom in").tap();
+  const stage = touch.locator(".media-stage[data-zoom]");
+  const center = await stage.evaluate((el) => el.scrollLeft);
+  await swipe(touch, 220, 90, 280);
+  await touch.waitForFunction(
+    (start) =>
+      document.querySelector(".media-stage[data-zoom]")?.scrollLeft > start,
+    center,
+  );
+  assert(await touch.getByRole("heading", { name: "Lunar Cat" }).isVisible());
+  await btn("Fit image").tap();
   await swipe(touch, 260, 50, 280);
   await touch
     .getByRole("heading", { name: "Liquid Chrome" })
@@ -141,9 +156,9 @@ export async function checkPasteAndLabels(tab) {
     await btn("Save").tap();
     await closed(tab);
   }
-  await btn("Reel · CPWgNw1").waitFor();
-  await btn("Reel · CPWgNw2").waitFor();
-  await btn(longTitle).tap();
+  await linkButton(tab, "Reel · CPWgNw1").waitFor();
+  await linkButton(tab, "Reel · CPWgNw2").waitFor();
+  await linkButton(tab, longTitle).tap();
   await tab.locator("dialog").waitFor();
   assert.equal(
     await tab.locator("dialog").getByText(longTitle, { exact: true }).count(),
@@ -194,16 +209,16 @@ export async function checkDestinations(context, url) {
     name: "Collection",
     exact: true,
   });
-  assert.equal(await collection.inputValue(), "Accessories");
+  assert.equal(await collection.innerText(), "Accessories");
   await btn("Cancel").click();
   await closed(tab);
   await btn("Add bookmark").click();
-  assert.equal(await collection.inputValue(), "Accessories");
+  assert.equal(await collection.innerText(), "Accessories");
   await tab
     .getByLabel("URL", { exact: true })
     .fill("https://example.org/watch");
   await btn("Save").click();
-  await btn("watch").waitFor();
+  await linkButton(tab, "watch").waitFor();
   await btn("List view").click();
   await tab.locator(".row-thumb").waitFor();
   await btn("Design Inspiration").click();

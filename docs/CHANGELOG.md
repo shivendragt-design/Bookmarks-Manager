@@ -45,3 +45,73 @@ Entries are chronological. The latest handoff lives in [CONTEXT.md](CONTEXT.md).
 - Added optional, remembered preview fetching after local save and manual fetch, refresh and retry for existing links. Integrated covers and metadata into grid, list, viewer, search and title sorting.
 - Added the Next.js preview route, bounded public HTML and raster image extraction, IndexedDB caching and tab updates. Updated AGENTS.md and the product, design, architecture, decision and roadmap documents.
 - Lint, type checking, all 17 Node tests, production build and the Chromium suite passed. Verified a live example.com title and a cover from the public Next.js repository. Checked delayed tile dimensions and mobile refresh visibility. See [mobile preview](link-preview.png). Social platforms and physical phones remain unverified.
+
+## 2026-12-23 · Codex · Frontend phase 7
+
+- Moved collapse into the Bookmarks rail, simplified collection and wishlist navigation, aligned the compact desktop heading with the grid and refined Add, filters, sort and view controls. The drawer now covers tablets through 960px. Card and masonry styles are unchanged.
+- Fixed a keyboard focus race when opening search immediately after toggling navigation. Extended Chromium checks for focus, alignment, edge fades, tap targets and tablet navigation. Updated screenshots, including [tablet](tablet.png).
+- Lint, type checking, 17 Node tests, production build, full Chromium suite and formatting passed. Before and after cold loads of Design Inspiration under Slow 4G showed no unexpected layout shifts at 390px and 1440px. Safari and physical devices remain untested.
+
+## 2026-12-23 · Codex · Frontend phase 8
+
+- Added UI SDK menus to grid and list, direct desktop source links, host and format captions, copy feedback and three persistent grid densities. See the [light](card-actions.png) and [dark](card-actions-dark.png) menus.
+- Handled Shift+F10 explicitly on macOS Chromium. Moved search focus restoration to the layout update so it cannot steal focus from a new preview. Kept the agent test isolated from the shipped app.
+- Lint, type checking, 17 Node tests, production build, expanded Chromium suite, formatting and locked installation passed. Repeated rapid search-to-preview navigation ten times successfully. Touch was emulated. Physical phones and Safari remain unverified.
+
+## 2026-12-23 · Codex · Frontend phase 9
+
+- Extracted the viewer into src/library/Preview.tsx. Added fitted artwork, optional details, split and stacked web covers, text-only reading, zoom, mouse drag, touch pan and keyboard controls. Updated the shortcut guide and screenshots.
+- Extended Chromium tests for media sizing, stationary controls, zoom reset, panning versus swiping, responsive details, text-only links and focus restoration.
+- Lint, type checking, 17 Node tests, production build, full Chromium suite, formatting and diff checks passed. Inspected light, dark and mobile screenshots. Touch was emulated. Safari and physical devices remain unverified.
+
+## 2026-12-23 · Codex · Dropdowns and feedback
+
+- Replaced browser select menus with Folio-styled Base UI pickers for sort, scope and filing. Shared menu styling with bookmark actions and refined dialog, drawer and tooltip surfaces. Added custom Sonner feedback for saves, duplicates and clipboard results.
+- Fixed the collection popup exceeding available height. Added keyboard, mobile tap, Escape, focus, selection, notification dismissal and expiry checks with screenshots in tests/popups.mjs.
+- Lint, type checking, 17 Node tests, production build, full Chromium suite, formatting and diff checks passed. Verified light and dark appearances. Mobile input was emulated.
+
+## 2026-12-23 · Codex · Sidebar hierarchy
+
+- Softened Library, Collections and Wishlist headings in the rail and drawer while preserving destination colours. Reviewed both themes. Lint, type checking, all 17 unit tests, production build, Chromium and CSS formatting passed.
+
+## 2026-12-23 · Codex · Focus styling
+
+- Replaced blue rings with neutral field borders and thin keyboard outlines. Verified Search and Add bookmark in both themes. Lint, type checking, 17 unit tests, production build and Chromium passed.
+
+## 2026-12-23 · Codex · Inset search scope
+
+- Kept the search outline light on focus and inset the scope pill 4px without shrinking the target. Reviewed both themes and narrow layouts. Lint, type checking, all 17 unit tests, build, Chromium and formatting passed.
+
+## 2026-12-23 · Codex · Phase 10
+
+- Added capture shortcuts and local title hints, Edit from notifications, menus and the viewer, and a compact Move to… dialog. Preserved opt-in preview fetching.
+- Kept local record IDs and capture order stable. Added tests for legacy overlays, address reuse, conflicts, retry safety and two-tab edits. Browser checks wait for saves to finish before reopening capture.
+- Lint, type checking, 21 unit tests, production build, Chromium and formatting passed. Safari and physical devices remain unverified.
+
+## 2026-12-24 · Codex · Phase 11
+
+- Added collection creation, renaming, optional icons, folding, reordering, confirmed removal and bookmark drops. Preserved destination IDs across renames and added Undo for removal and drag moves.
+- Updated filing, search, aggregate labels and shared memory. Added tests/collections.mjs and refreshed screenshots.
+- Lint, type checking, 21 Node tests, production build, full Chromium suite, changed source formatting and local documentation links passed. Safari and physical devices remain unverified.
+
+## 2026-12-24 · Codex · Phase 12
+
+- Added library-wide collection and source filters, result counts, phrase and Latin accent matching, keyboard preview, broader search from empty results and scroll restoration. Kept searches local and ephemeral.
+- Added three unit tests, production browser coverage and desktop and mobile screenshots. Shortened narrow filter labels after inspecting the 320px layout.
+- Lint, type checking, all 24 Node tests, production build, full Chromium suite and changed source formatting passed. Safari and physical devices remain unverified.
+
+## 2026-12-24 · Codex · Phase 13
+
+- Added left-gutter drawer opening, double-tap zoom near the touched point and downward dismissal for fitted media. Preserved native swiping and panning. Realigned the selected viewer slide after viewport changes.
+- Added tests/gestures.mjs and strengthened the viewer resize check. Verified gesture cancellation, short pulls, full dismissal, zoom, drawer opening, light and dark themes and reduced motion in Chromium.
+- Lint, type checking, all 24 Node tests, production build, changed source formatting and full Chromium checks passed. Safari and physical phone gestures remain unverified.
+
+## 2026-12-24 · Codex · Phase 14
+
+- Added keyboard skip navigation, optional single-key shortcuts, persistent mobile switcher focus, accessible viewer regions and improved saved-link and list labels. Strengthened image caption contrast and forced-colour styles. Removed keyboard press scaling.
+- Added ten axe-core scans, keyboard checks and motion assertions to the browser suite. Updated bookmark locators for visible source metadata.
+- Lint, type checking, all 24 Node tests, production build, changed source formatting and full Chromium checks passed. No violations reported in the ten scanned states. Physical devices, Safari and screen reader speech remain unverified.
+
+## 2026-12-24 · Codex · Frontend handoff
+
+- Grouped phases 7–14, browser tests, screenshots and shared project memory for one commit on main. The Phase 14 verification above covers the combined frontend. Further changes await user direction.

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  editBookmark,
+  EditConflict,
   readBookmarks,
   saveBookmark,
   isBookmarkKey,
@@ -150,4 +152,67 @@ test("sync recognises fresh saves, legacy changes and clearing storage only", ()
   for (const key of [null, "links", store.key(0)])
     assert.equal(isBookmarkKey(key), true);
   assert.equal(isBookmarkKey("appearance"), false);
+});
+
+test("editing keeps order, allows reusing the old location and preserves other copies", () => {
+  const store = storage();
+  saveBookmark(store, a);
+  const id = store.key(0);
+  const stamp = JSON.parse(store.getItem(id)).savedAt;
+  saveBookmark(store, { ...a, collection: "Tools" });
+  const moved = { ...b, collection: "Books", title: "Edited" };
+  editBookmark(store, a, moved);
+  assert.equal(JSON.parse(store.getItem(id)).savedAt, stamp);
+  assert.equal(saveBookmark(store, a).duplicate, false);
+  const later = { ...moved, title: "Later" };
+  editBookmark(store, moved, later);
+  assert.deepEqual(
+    readBookmarks(store)
+      .items.map((i) => i.title)
+      .sort(),
+    ["A", "A", "Later"],
+  );
+});
+test("legacy edits shadow one entry without rewriting the original array", () => {
+  const store = storage();
+  const raw = JSON.stringify([a, b]);
+  store.setItem("links", raw);
+  const next = { ...a, collection: "Reading" };
+  editBookmark(store, a, next);
+  assert.equal(store.getItem("links"), raw);
+  assert.deepEqual(readBookmarks(store).items, [next, b]);
+});
+test("stale, conflicting, invalid and failed edits leave existing links intact", () => {
+  const store = storage();
+  saveBookmark(store, a);
+  saveBookmark(store, b);
+  const before = readBookmarks(store);
+  assert.throws(() => editBookmark(store, a, b), EditConflict);
+  assert.throws(
+    () => editBookmark(store, { ...a, title: "old" }, b),
+    /another tab/,
+  );
+  assert.throws(() => editBookmark(store, a, { ...a, url: "javascript:bad" }));
+  store.setItem = () => {
+    throw new Error("full");
+  };
+  assert.throws(
+    () => editBookmark(store, a, { ...a, collection: "Books" }),
+    /full/,
+  );
+  assert.deepEqual(readBookmarks(store), before);
+});
+
+test("a stale draft cannot edit a new copy at a moved v1 bookmark's old address", () => {
+  const store = storage();
+  const key = "bookmarks:v1:" + JSON.stringify([a.collection, a.url]);
+  store.setItem(key, JSON.stringify({ ...a, savedAt: 123 }));
+  const [draft] = readBookmarks(store).items;
+  editBookmark(store, draft, b);
+  saveBookmark(store, a);
+  assert.throws(
+    () => editBookmark(store, draft, { ...a, title: "Stale" }),
+    EditConflict,
+  );
+  assert.deepEqual(readBookmarks(store).items, [a, b]);
 });

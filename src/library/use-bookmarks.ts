@@ -5,6 +5,7 @@ import {
   isBookmarkKey,
   readBookmarks,
   saveBookmark,
+  editBookmark,
 } from "./bookmark-store";
 
 export function useBookmarks() {
@@ -40,11 +41,24 @@ export function useBookmarks() {
     };
   }, [refresh]);
 
-  function save(item: Bookmark) {
-    const { snapshot, duplicate } = saveBookmark(window.localStorage, item);
-    setSnapshot(snapshot);
-    setUnavailable(false);
-    return duplicate;
+  function save(item: Bookmark, original?: Bookmark) {
+    function commit() {
+      const { snapshot, duplicate } = original
+        ? {
+            snapshot: editBookmark(window.localStorage, original, item),
+            duplicate: false,
+          }
+        : saveBookmark(window.localStorage, item);
+      setSnapshot(snapshot);
+      setUnavailable(false);
+      const existing = snapshot.items.find(
+        (b) => b.url === item.url && b.collection === item.collection,
+      );
+      return { duplicate, existing };
+    }
+    return navigator.locks
+      ? navigator.locks.request("bookmarks:write", commit)
+      : Promise.resolve().then(commit);
   }
 
   return { ...snapshot, ready, unavailable, refresh, save };

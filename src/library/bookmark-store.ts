@@ -11,6 +11,7 @@ function keyFor(item: Bookmark) {
   return prefix + JSON.stringify([item.collection, item.url]);
 }
 
+export class EditConflict extends Error {}
 export class UnreadableBookmarkError extends Error {}
 
 export function parseWebUrl(value: string) {
@@ -45,7 +46,7 @@ export type LibrarySnapshot = {
 
 // The original array is read-only. A malformed entry must never cause its
 // neighbours to be discarded when a different bookmark is saved.
-export function readBookmarks(storage: Storage): LibrarySnapshot {
+function readRecords(storage: Storage) {
   const unreadable: Record<string, string> = {};
   const records = new Map<string, { item: Bookmark; savedAt: number }>();
   const raw = storage.getItem(legacy);
@@ -73,9 +74,9 @@ export function readBookmarks(storage: Storage): LibrarySnapshot {
       const item = parseLink(record);
       if (
         !item ||
-        keyFor(item) !== key ||
+        (record.id === undefined ? keyFor(item) !== key : record.id !== key) ||
         !Number.isSafeInteger(record.savedAt) ||
-        record.savedAt <= 0
+        record.savedAt < (record.id === key ? 0 : 1)
       ) {
         unreadable[key] = raw;
         continue;
@@ -85,26 +86,83 @@ export function readBookmarks(storage: Storage): LibrarySnapshot {
       unreadable[key] = raw;
     }
   }
+  return { records, unreadable };
+}
+
+type Records = ReturnType<typeof readRecords>;
+
+// Keep the storage identity of open drafts separate from their editable fields.
+const sourceKeys = new WeakMap<Bookmark, string>();
+
+function snapshot({ records, unreadable }: Records): LibrarySnapshot {
+  for (const [key, { item }] of records) sourceKeys.set(item, key);
   const items = [...records.values()]
     .sort((a, b) => b.savedAt - a.savedAt)
     .map(({ item }) => item);
   return { items, unreadable };
 }
 
+export function readBookmarks(storage: Storage) {
+  return snapshot(readRecords(storage));
+}
+
+function destination(state: Records, item: Bookmark) {
+  const key = keyFor(item);
+  if (Object.hasOwn(state.unreadable, key))
+    throw new UnreadableBookmarkError("Unreadable bookmark");
+  return [...state.records].find(([, entry]) => keyFor(entry.item) === key);
+}
+
+function write(
+  storage: Storage,
+  state: Records,
+  id: string,
+  item: Bookmark,
+  savedAt: number,
+) {
+  storage.setItem(id, JSON.stringify({ ...item, savedAt, id }));
+  state.records.set(id, { item, savedAt });
+  return snapshot(state);
+}
+
 export function saveBookmark(storage: Storage, input: Bookmark) {
   const item = parseLink(input);
   if (!item) throw new Error("Invalid bookmark");
+  const state = readRecords(storage);
+  if (destination(state, item))
+    return { snapshot: snapshot(state), duplicate: true };
+  // A moved record retains its key. Reusing its former address needs a fresh slot.
   const key = keyFor(item);
-  const snapshot = readBookmarks(storage);
-  if (Object.hasOwn(snapshot.unreadable, key)) {
-    throw new UnreadableBookmarkError("Unreadable bookmark");
-  }
-  const duplicate = snapshot.items.some(
-    (b) => b.url === item.url && b.collection === item.collection,
-  );
-  if (!duplicate) {
-    storage.setItem(key, JSON.stringify({ ...item, savedAt: Date.now() }));
-    snapshot.items.unshift(item);
-  }
-  return { snapshot, duplicate };
+  const id = state.records.has(key) ? prefix + crypto.randomUUID() : key;
+  return {
+    snapshot: write(storage, state, id, item, Date.now()),
+    duplicate: false,
+  };
+}
+
+export function editBookmark(
+  storage: Storage,
+  original: Bookmark,
+  input: Bookmark,
+) {
+  const item = parseLink(input);
+  if (!item) throw new Error("Invalid bookmark");
+  const state = readRecords(storage);
+  const previous = destination(state, original);
+  const source = sourceKeys.get(original);
+  if (
+    !previous ||
+    (source !== undefined && previous[0] !== source) ||
+    previous[1].item.title !== original.title
+  )
+    throw new EditConflict(
+      "This bookmark changed in another tab. Reopen it to edit the latest version.",
+    );
+  const [id, { savedAt }] = previous;
+  const existing = destination(state, item);
+  if (existing && existing[0] !== id)
+    throw new EditConflict(
+      "This link is already there. Choose another collection or URL.",
+    );
+  return write(storage, state, id, item, savedAt);
 }

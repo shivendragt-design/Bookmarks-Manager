@@ -1,3 +1,4 @@
+import { linkButton } from "./link-button.mjs";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 
@@ -54,17 +55,28 @@ export async function checkPreviews(browser, base) {
   await tile.waitFor();
   const before = await tile.boundingBox();
   gate.resolve();
-  await btn(metadata.title).waitFor();
+  await linkButton(tab, metadata.title).waitFor();
   await tile.locator("img").evaluate((img) => img.decode());
   assert.deepEqual(await tile.boundingBox(), before);
   assert.deepEqual(calls, ["https://example.org/print"]);
   await tab.reload();
-  await btn(metadata.title).click();
+  await linkButton(tab, metadata.title).click();
   await tab.getByText("Folio Journal · Mira").waitFor();
   assert.equal(
     await tab.locator("dialog a").getAttribute("href"),
     "https://example.org/print#section",
   );
+  await tab.locator("dialog img").evaluate((img) => img.decode());
+  await tab.waitForFunction(
+    () => !document.querySelector("dialog").getAnimations().length,
+  );
+  await tab.screenshot({ path: "docs/link-desktop.png" });
+  const cover = await tab.locator("dialog img").boundingBox();
+  const panel = await tab.locator(".preview-info").boundingBox();
+  assert(cover.x + cover.width <= panel.x + 1);
+  await tab.keyboard.press("i");
+  assert.equal(await tab.locator(".preview-info").count(), 0);
+  await tab.keyboard.press("i");
   await btn("Refresh preview").click();
   await btn("Retry preview").waitFor();
   assert.equal(await tab.locator("dialog img").count(), 1);
@@ -73,7 +85,7 @@ export async function checkPreviews(browser, base) {
   await tab.keyboard.press("Escape");
   await btn("Search").click();
   await tab.getByRole("searchbox").fill("mira ink");
-  await btn(metadata.title).waitFor();
+  await linkButton(tab, metadata.title).waitFor();
   await btn("Close search").click();
   await btn("List view").click();
   await tab.locator(".row-thumb img").waitFor();
@@ -85,8 +97,11 @@ export async function checkPreviews(browser, base) {
     .fill("https://example.org/manual");
   await tab.getByLabel("Title (optional)").fill("Packaging study");
   await btn("Save").click();
-  await btn("Packaging study").click();
+  await tab
+    .getByRole("button", { name: /^Packaging study example.org/ })
+    .click();
   assert.equal(calls.length, 3);
+  assert.equal(await btn("Zoom in").count(), 0);
   await btn("Fetch preview").click();
   await btn("Refresh preview").waitFor();
   await tab.setViewportSize({ width: 390, height: 844 });
@@ -106,9 +121,7 @@ export async function checkPreviews(browser, base) {
   const action = await btn("Refresh preview").boundingBox();
   const stage = await tab.locator(".preview-strip").boundingBox();
   assert(action.y + action.height <= stage.y + stage.height);
-  await tab
-    .locator('.notice[data-visible="false"]')
-    .waitFor({ state: "attached" });
+  await tab.locator(".notice").waitFor({ state: "detached", timeout: 6500 });
   await tab.screenshot({ path: "docs/link-preview.png" });
   await tab.keyboard.press("ArrowRight");
   await tab

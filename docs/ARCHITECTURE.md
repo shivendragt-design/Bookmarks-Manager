@@ -4,19 +4,29 @@ Use Node 24 and pnpm. Run `pnpm install` and `pnpm dev`. Run `pnpm test` for loc
 
 For browser checks, start the production build on a free port with `pnpm start -H 127.0.0.1 -p 3496`. In a second terminal run `APP_URL=http://127.0.0.1:3496 node check.mjs`. This avoids interference from the Next.js development overlay. Both tabs in the sync test share a Playwright browser context so they see the same local storage. The touch preview uses an isolated context. The script refreshes the screenshots in docs/.
 
-The App Router layout installs the theme before paint. Folio CSS resolves System with prefers-color-scheme. The server page mounts a client library with local navigation, derived results and native modal dialogs. Native selects and dialogs supply keyboard behaviour. Tailwind utilities handle composition.
+The App Router layout installs the theme before paint. Folio CSS resolves System with prefers-color-scheme. The server page mounts a client library with local navigation, derived results and native modal dialogs. Picker in src/library/Controls.tsx uses Base UI Select for sort, scope and filing. A fixed positioner portals into the enclosing native dialog when present. Keep shortcut handlers behind the active popup. UI SDK card actions and the pickers share .folio-popup. A single Sonner Toaster lives in the app layout. src/library/feedback.tsx supplies custom content under one stable ID. tests/popups.mjs covers nested dismissal, focus, viewport bounds and notifications. Tailwind utilities handle composition.
 
 The App Router page reads the collection query parameter per request, so the first rendered heading matches a direct link. For example, /?collection=motion-design opens Motion Design. src/library/destinations.ts restricts destinations to the static navigation groups and defaults to Design Inspiration for unknown values. Client navigation uses pushState and restores the destination on popstate. Filters, search text, drafts and saved URLs stay out of routing. Local empty states wait for the first storage read. Changing a collection name will require preserving its slug once names become editable.
 
-Base UI supplies the swipe-dismissable navigation drawer and grouped tooltips. Tooltips in native dialogs portal into the open dialog. The preview strip uses CSS scroll snap with media rendered only for the current and adjacent slides. Keyboard and button steps scroll instantly. The interaction checks in tests/interactions.mjs run through check.mjs with Chromium touch emulation.
+Keep the drawer breakpoint in Library.tsx and globals.css aligned at 960px. Controls.tsx observes format widths and scroll position to indicate overflow without changing layout. Base UI supplies the swipe-dismissable navigation drawer and grouped tooltips. Tooltips in native dialogs portal into the open dialog. The viewer in src/library/Preview.tsx uses CSS scroll snap with media rendered only for the current and adjacent slides. Keyboard and button steps scroll instantly. The interaction checks in tests/interactions.mjs run through check.mjs with Chromium touch emulation.
 
 src/library/use-shortcuts.ts handles document shortcuts and paste events. It ignores unrelated pastes and leaves form editing to the browser. src/library/link-label.ts derives display text from local records without remote requests or a storage migration.
 
 src/library/data.ts describes the mock records. Array order represents capture order. WebP assets have dimensions recorded in sizes.json. The browser stores appearance and links on the current origin. Clearing site data removes them.
 
-src/library/bookmark-store.ts reads the original localStorage links array without writing to it. Each new record has a savedAt timestamp and its own bookmarks:v1: key derived from collection and normalized URL. A single write cannot replace other keys. Simultaneous saves of the same URL in the same collection target one key, so the last concurrent write can determine its title. New records precede legacy entries, which keep their original order. Reads scan the local records. Revisit storage before scaling to large libraries.
+src/library/bookmark-store.ts reads the original localStorage links array without writing to it. The bookmarks:v1: storage key is a stable local ID. The first save uses the collection and normalized URL. Reusing that address after a move allocates a UUID. Duplicate checks compare current fields. Editing preserves savedAt and replaces one record, overlaying a legacy row on its first edit. Original URLs may remain in keys, the legacy array and cached previews.
+
+Open drafts retain their source key through a WeakMap. Keep the original snapshot object when opening an editor. On submit, re-read storage and compare identity, location and title before writing. Web Locks serialize writes across cooperating tabs where available. Without them, simultaneous writes can still race. New records precede legacy entries, which keep their original order. Reads scan the local records. Revisit storage before scaling to large libraries.
 
 useBookmarks refreshes on storage events and page restoration. Open previews keep their current result set. The recovery download contains only the raw storage entries that failed validation, including the entire original array if any of its rows failed. Treat this file as private. There is no automatic repair or import.
+
+The native Dialog handles dismissal and focus restoration. Preview uses container dimensions and the source aspect ratio for fit and zoom. Inactive slides are inert. During zoom the strip stops accepting horizontal gestures so the media stage owns native touch scrolling. Pointer capture adds mouse dragging without rendering on every movement. Image and web detail preferences last for the viewer session. tests/viewer.mjs covers geometry, input and focus.
+
+## Card interactions
+
+Each Result in src/library/Media.tsx owns a UI SDK menu with a context trigger, a separate ellipsis button and original link. Keep the existing Base UI drawer and tooltips. The grid-density preference is applied by the pre-paint theme script in src/app/layout.tsx. Overlays stay outside column sizing. Clipboard failure leaves the bookmark untouched.
+
+The Chromium suite runs tests/cards.mjs, including an isolated test that bundles Result and the UI SDK agent together with esbuild. The production page has no agent bridge. The optional esbuild install script is disabled in pnpm-workspace.yaml. Install platform-specific optional dependencies for the test binary.
 
 ## Public link previews
 
@@ -28,4 +38,26 @@ This is a local milestone. Before public deployment add authenticated quotas and
 
 ## Future services
 
-Introduce stable IDs and a migration path before supporting renames or moves. Next Route Handlers will authorize requests through Better Auth and scope Drizzle queries to the current user in Neon PostgreSQL. Store media keys in PostgreSQL and bytes in Cloudflare R2. Queue enrichment via Inngest after saving the URL. A WXT client can call the same capture endpoint. None of these services are connected.
+Map local IDs to server IDs during opt-in import. Next Route Handlers will authorize requests through Better Auth and scope Drizzle queries to the current user in Neon PostgreSQL. Store media keys in PostgreSQL and bytes in Cloudflare R2. Queue enrichment via Inngest after saving the URL. A WXT client can call the same capture endpoint. None of these services are connected.
+
+## Local collections
+
+src/library/collections.ts uses useSyncExternalStore with a default server snapshot and the folio:collections:v1 localStorage entry. A same-tab event and browser storage events refresh labels, order and folded groups. Custom labels resolve after hydration. Unknown or removed custom destinations fall back to All Bookmarks. Local collection writes compare the previous snapshot before replacing it. They are not transactional across tabs. Undo for deletion checks that no later collection change would be overwritten. Bookmark drops use the existing edit path and retain the original save time. See D014 and tests/collections.mjs.
+
+## Search
+
+Library.tsx combines search scope, format, collection and source before sorting. search.ts parses the query once per render and matches normalized fields without modifying bookmark objects. SearchFilters.tsx derives options from the whole library, grouping removed collections as Unfiled. Hosts drop a leading www. and retain other subdomains. Artwork has a separate source. No search requests or query persistence. The scan is linear in library size for a fixed query. Revisit indexing before scaling. See tests/search.test.mjs and tests/search.mjs.
+
+## Mobile gestures
+
+Navigation.tsx uses Drawer.SwipeArea on coarse pointers through 960px. Keep the gutter’s click handler to prevent Chromium from retargeting touch input to adjacent cards. The drawer still owns movement and release.
+
+use-viewer-touch.ts tracks one touch on the image stage. CSS allows native horizontal swipes and pinch zoom when fitted. The hook translates the dialog directly during a downward pull. Release uses a critically damped response driven by the last measured velocity. A new touch can interrupt it. Cancellation restores the stage. Double taps pass a normalized image coordinate to MediaStage before layout so zoom can center that point within scroll bounds. tests/gestures.mjs runs through check.mjs with Chromium touch input.
+
+Preview.tsx observes strip width and realigns the selected slide when the viewport changes. Ignore scroll events during a width mismatch to avoid selecting a neighbour from the old pixel offset.
+
+## Accessibility checks
+
+check.mjs runs tests/accessibility.mjs using the local axe-core development dependency against the production server. The ten scans cover grid, global search, capture, a saved link, Settings, narrow grid and list, viewer, viewer details and drawer. The suite also checks keyboard navigation, shortcut persistence, reduced motion and forced colours. Verify screen reader speech and actual device input separately.
+
+Library.tsx stores the single-keys preference on this origin and listens for storage changes. Header hints, the shortcut guide, document handlers and viewer actions reflect it. tests/link-button.mjs locates saved bookmark buttons by visible content because their names can include source and collection metadata.

@@ -1,6 +1,23 @@
+import { CollectionName } from "./collections";
 import Image from "next/image";
-import { useState, useId } from "react";
-import { Folder, ImageOff } from "lucide-react";
+import { useState, useId, useRef } from "react";
+import {
+  Menu,
+  MenuTrigger,
+  MenuContextTrigger,
+  MenuContent,
+  MenuItem,
+} from "@ui-sdk/react/menu";
+import {
+  Folder,
+  Pencil,
+  FolderInput,
+  ImageOff,
+  ArrowUpRight,
+  Ellipsis,
+  Link2,
+  Copy,
+} from "lucide-react";
 import type { Bookmark } from "./data";
 import type { Metadata, PreviewState } from "./use-previews";
 import { linkLabel } from "./link-label";
@@ -25,12 +42,18 @@ export function Artwork({ item }: { item: Bookmark }) {
   );
 }
 
-function Cover({ image }: { image: NonNullable<Metadata["image"]> }) {
+export function Cover({
+  image,
+  alt = "",
+}: {
+  image: NonNullable<Metadata["image"]>;
+  alt?: string;
+}) {
   return (
     <Image
       unoptimized
       draggable={false}
-      alt=""
+      alt={alt}
       width={image.width}
       height={image.height}
       src={image.src}
@@ -59,11 +82,10 @@ export function LinkInfo({
   );
   return (
     <span className={expanded ? "link-info expanded" : "link-info"}>
-      {expanded && data?.image && <Cover image={data.image} />}
       {expanded ? (
         <span className="link-source f-meta">
           <Folder />
-          {item.collection}
+          <CollectionName id={item.collection} />
         </span>
       ) : (
         <span className="link-source f-meta">
@@ -110,21 +132,29 @@ export function LinkInfo({
         </span>
       )}
       {!expanded && showCollection && (
-        <span className="f-meta">{item.collection}</span>
+        <span className="f-meta">
+          <CollectionName id={item.collection} />
+        </span>
       )}
     </span>
   );
 }
 
 export function Result({
+  dragRef,
   item,
   list,
+  feedback,
+  edit,
   open,
   global,
   preview,
 }: {
   item: Bookmark;
   list: boolean;
+  dragRef?: React.RefObject<Bookmark | null>;
+  edit: (item: Bookmark, moving?: boolean) => void;
+  feedback: (text: string, error?: boolean) => void;
   open: () => void;
   global: boolean;
   preview?: PreviewState;
@@ -133,63 +163,170 @@ export function Result({
   const link = item.size ? null : linkLabel(item.url, item.title, data?.title);
   const name = link?.label ?? item.title;
   const description = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const href = item.url;
+  const original = item.size ? "Open artwork" : "Open original";
+  async function copy(title: boolean) {
+    try {
+      await navigator.clipboard.writeText(
+        title ? name : new URL(href, location.href).href,
+      );
+      feedback(title ? "Title copied" : "Link copied");
+    } catch {
+      feedback("Couldn’t copy. Check clipboard access.", true);
+    }
+  }
   return (
-    <button
-      className={list ? "f-row library-row" : "f-tile"}
-      data-web={!!link || undefined}
-      aria-busy={preview?.status === "loading" || undefined}
-      aria-label={name}
-      aria-describedby={link ? description : undefined}
-      onClick={open}
+    <div
+      className={list ? "result result-line" : "result result-tile"}
+      draggable={!!link}
+      onDragStart={(e) => {
+        if (!dragRef || !link) return;
+        dragRef.current = item;
+        e.dataTransfer.setData("application/x-bookmark", "move");
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      onDragEnd={() => {
+        if (dragRef) dragRef.current = null;
+      }}
+      data-plain={(!!link && !data?.image) || undefined}
     >
-      {link && (
-        <span hidden id={description}>
-          {link.address} · {item.collection}
-        </span>
-      )}
-      {list ? (
-        <>
-          <span className="row-thumb" aria-hidden="true">
-            {data?.image ? (
-              <Cover image={data.image} />
-            ) : link ? (
-              link.host[0].toUpperCase()
-            ) : (
-              <Artwork item={item} />
-            )}
-          </span>
-          <span className="row-name">
-            <span className="f-label">{name}</span>
-            <span className="f-meta">
-              {data?.site || link?.address || item.kind}
-              {global && " · " + item.collection}
+      <Menu>
+        <MenuContextTrigger
+          render={<button type="button" />}
+          tabIndex={0}
+          className={list ? "f-row library-row" : "f-tile"}
+          data-web={!!link || undefined}
+          aria-busy={preview?.status === "loading" || undefined}
+          aria-label={list || link ? undefined : name}
+          aria-haspopup="dialog"
+          aria-describedby={link ? description : undefined}
+          onClick={open}
+          onKeyDownCapture={(event) => {
+            // macOS Chromium doesn't dispatch a native context menu for Shift+F10.
+            if (event.shiftKey && event.key === "F10") {
+              event.preventDefault();
+              event.stopPropagation();
+              trigger.current?.click();
+            }
+          }}
+        >
+          {link && (
+            <span hidden id={description}>
+              {link.address} · <CollectionName id={item.collection} />
             </span>
-          </span>
-          <span className="f-meta row-detail">
-            {item.size ? item.size.join(" × ") : "Web"}
-          </span>
-        </>
-      ) : link ? (
-        data?.image ? (
-          <>
-            <Cover image={data.image} />
-            <span className="f-caption">
-              {name}
-              <span className="block">
-                {link.host}
-                {global && " · " + item.collection}
+          )}
+          {list ? (
+            <>
+              <span className="row-thumb" aria-hidden="true">
+                {data?.image ? (
+                  <Cover image={data.image} />
+                ) : link ? (
+                  link.host[0].toUpperCase()
+                ) : (
+                  <Artwork item={item} />
+                )}
               </span>
-            </span>
-          </>
-        ) : (
-          <LinkInfo item={item} showCollection={global} preview={preview} />
-        )
-      ) : (
-        <>
-          <Artwork item={item} />
-          <span className="f-caption">{item.title}</span>
-        </>
-      )}
-    </button>
+              <span className="row-name">
+                <span className="f-label">{name}</span>
+                <span className="f-meta">
+                  {link?.host ?? item.kind}
+                  {global && (
+                    <>
+                      {" "}
+                      · <CollectionName id={item.collection} />
+                    </>
+                  )}
+                </span>
+              </span>
+              <span className="f-meta row-detail">
+                {item.size ? item.size.join(" × ") : "Web"}
+              </span>
+            </>
+          ) : link ? (
+            data?.image ? (
+              <>
+                <Cover image={data.image} />
+                <span className="f-caption">
+                  {name}
+                  <span className="block card-host">
+                    <span aria-hidden="true">{link.host[0].toUpperCase()}</span>
+                    {link.host}
+                    {global && (
+                      <>
+                        {" "}
+                        · <CollectionName id={item.collection} />
+                      </>
+                    )}
+                  </span>
+                </span>
+              </>
+            ) : (
+              <LinkInfo item={item} showCollection={global} preview={preview} />
+            )
+          ) : (
+            <>
+              <Artwork item={item} />
+              <span className="f-caption">
+                {item.title}
+                <span className="card-kind">{item.kind}</span>
+              </span>
+            </>
+          )}
+        </MenuContextTrigger>
+        <MenuTrigger
+          ref={trigger}
+          className="card-action card-more"
+          aria-label={"Actions for " + name}
+        >
+          <Ellipsis />
+        </MenuTrigger>
+        {!list && (
+          <a
+            className="card-action card-source"
+            href={href}
+            aria-label={original + " for " + name}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ArrowUpRight />
+          </a>
+        )}
+        <MenuContent
+          className="card-menu folio-popup"
+          align="end"
+          sideOffset={4}
+          collisionPadding={8}
+        >
+          <MenuItem
+            value="original"
+            render={<a href={href} target="_blank" rel="noopener noreferrer" />}
+          >
+            <ArrowUpRight />
+            {original}
+          </MenuItem>
+          {!item.size && (
+            <>
+              <MenuItem value="edit" onSelect={() => edit(item)}>
+                <Pencil />
+                Edit bookmark
+              </MenuItem>
+              <MenuItem value="move" onSelect={() => edit(item, true)}>
+                <FolderInput />
+                Move to…
+              </MenuItem>
+            </>
+          )}
+          <MenuItem value="link" onSelect={() => void copy(false)}>
+            <Link2 />
+            Copy link
+          </MenuItem>
+          <MenuItem value="title" onSelect={() => void copy(true)}>
+            <Copy />
+            Copy title
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+    </div>
   );
 }
