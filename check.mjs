@@ -1,3 +1,5 @@
+import { checkVisuals } from "./tests/visuals.mjs";
+import { checkBrowsing } from "./tests/browsing.mjs";
 import { linkButton } from "./tests/link-button.mjs";
 import { checkAccess } from "./tests/accessibility.mjs";
 import { checkGestures } from "./tests/gestures.mjs";
@@ -265,6 +267,7 @@ assert.equal(
 assert.deepEqual(errors, []);
 await checkDestinations(context, page.url());
 assert.deepEqual(errors, []);
+await checkBrowsing(browser, page.url());
 await checkAccess(browser, page.url());
 await checkGestures(browser, page.url());
 await checkSearch(browser, page.url());
@@ -274,6 +277,7 @@ await checkPopups(browser, page.url());
 await checkViewer(browser, page.url());
 await checkCards(browser, page.url());
 await checkPreviews(browser, page.url());
+await checkVisuals(browser, page.url());
 await context.close();
 await browser.close();
 console.log(

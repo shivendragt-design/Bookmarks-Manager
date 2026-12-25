@@ -177,6 +177,25 @@ function Links(props: NavProps) {
       ?.querySelector<HTMLElement>("[aria-current]")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [page]);
+  useLayoutEffect(() => {
+    const el = scroller.current!;
+    function update() {
+      el.toggleAttribute("data-above", el.scrollTop > 1);
+      el.toggleAttribute(
+        "data-below",
+        el.scrollTop + el.clientHeight < el.scrollHeight - 1,
+      );
+    }
+    const resize = new ResizeObserver(update);
+    resize.observe(el);
+    for (const group of el.children) resize.observe(group);
+    el.addEventListener("scroll", update);
+    update();
+    return () => {
+      resize.disconnect();
+      el.removeEventListener("scroll", update);
+    };
+  }, []);
   function fixed(name: string) {
     const Icon = icons[name];
     return (

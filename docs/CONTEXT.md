@@ -1,6 +1,6 @@
 # Bookmarks Manager handoff
 
-Updated 2026-12-24 by Codex
+Updated 2026-12-25 by Codex
 
 ## Current state
 
@@ -8,9 +8,9 @@ The first browsing milestone works locally. Design Inspiration has 27 original c
 
 New saves sync between tabs without rewriting the legacy array. Unreadable records can be downloaded for recovery. Failed saves remain editable for retry. Use the same checkout in both apps and check Git before switching branches or machines.
 
-Phases 1–14 are implemented. Phases 7–14 form a single frontend milestone with tests, screenshots and shared memory. Wait for the user's next requested fix or change.
+Phases 1–16 are implemented. Phases 7–14 are on main in cece07e. Phases 15–16, smart visual previews and social video playback are grouped in the next main branch commit after cece07e.
 
-Destination URLs restore collections. Add defaults to the current collection. Pasting a web URL opens an Inbox draft. Keep title hints local. Preview fetching is opt-in. Cache public metadata and covers separately in IndexedDB. See D008.
+Destination URLs restore collections. Add defaults to the current collection. Pasting a web URL opens an Inbox draft. Keep title hints local. Preview fetching is opt-in. Cache public metadata and covers separately in IndexedDB. Direct X posts have a separate opt-in for FxTwitter. Use Settings for missing covers or the viewer for local uploads. New opted-in saves retry once. Static captures require Chromium. Keep the IndexedDB cache intact because it includes custom covers. See D008 and D019–D021. X videos stream through the preview route. Opening an older X poster can upgrade it with the X preference enabled. Preserve reduced motion, seeking and animation data.
 
 Follow [Folio conventions](DESIGN.md) for the compact rail, drawer through 960px, inset search scope, neutral focus borders and softer group titles. Reuse Picker and feedback.tsx. Keep errors inline. [Card menus](card-actions.png) support ellipsis, right-click, Shift+F10 and long press. UI SDK agent access is test-only.
 
@@ -26,12 +26,14 @@ Phase 13 adds left-gutter drawer opening, double-tap zoom and pull-down dismissa
 
 Phase 14 adds Skip to bookmarks, optional character shortcuts in Settings, viewer focus, caption contrast and automated accessibility checks. See D017.
 
+Phases 15–16 add the [sticky toolbar](sticky-toolbar.png), denser desktop rail, edge fades and [source initials](mobile-sources.png). Preserve pointer and keyboard distinctions on card overlays. See D018.
+
 ## Verification
 
-Lint, type checking, all 24 Node tests, production build, formatting and the full Chromium suite passed. Checks include ten axe-core scans, keyboard focus, shortcut preferences, forced colours, reduced motion and touch gestures. See [run instructions](ARCHITECTURE.md).
+Lint, type checking, all 45 Node tests, production build, formatting and the full Chromium suite passed. Checks include ten axe-core scans, sticky search focus, rail overflow, card overlays, stable source marks, rapid Undo and touch gestures. See [run instructions](ARCHITECTURE.md).
 
 ## Next handoff
 
-The planned frontend phases are complete. Library management is proposed in the [roadmap](ROADMAP.md). No further scope is approved. Keep backend expansion deferred. Screen reader speech, Safari, physical devices and live social platforms remain unverified. Add quotas and egress controls before deploying previews publicly.
+Phase 17 search simplification is proposed in the [roadmap](ROADMAP.md). No further scope is approved. Keep backend expansion deferred. Verified a public X video on desktop and emulated mobile Chromium including seeking. YouTube, GitHub, Vimeo and Substack samples returned covers. A static page capture worked. Live Instagram Reel, Pinterest and Reddit post samples played on hover and in the viewer. Provider frames load on explicit click. See D022. Direct links can expire and Reddit streams can lack audio. Safari, physical devices and screen reader speech remain unverified. Add quotas and egress controls before deploying previews publicly.
 
 Read [decisions](DECISIONS.md) and [recent changes](CHANGELOG.md) with the [shared workflow](../AGENTS.md).

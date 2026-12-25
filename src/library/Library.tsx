@@ -9,6 +9,7 @@ import { matchQuery, sourceOf } from "./search";
 import { SearchFilters } from "./SearchFilters";
 import { Result } from "./Media";
 import { useShortcuts } from "./use-shortcuts";
+import { previewPreference } from "../preview-source";
 import { linkLabel } from "./link-label";
 import { usePreviews } from "./use-previews";
 import { useBookmarks } from "./use-bookmarks";
@@ -22,14 +23,18 @@ import { Preview } from "./Preview";
 import { Dialog, Capture } from "./Dialogs";
 
 function Appearance({
+  bulk,
   close,
   singleKeys,
   changeKeys,
 }: {
   close: () => void;
+  bulk: ReturnType<typeof usePreviews>["bulk"];
   singleKeys: boolean;
   changeKeys: (value: boolean) => void;
 }) {
+  const [includeX, setIncludeX] = useState(false);
+  const count = bulk.web + (includeX ? bulk.posts : 0);
   const [density, setDensity] = useState(
     () => document.documentElement.dataset.density || "Standard",
   );
@@ -81,6 +86,50 @@ function Appearance({
           </button>
         ))}
       </div>
+      {(bulk.web + bulk.posts > 0 || bulk.progress) && (
+        <section className="shortcuts cover-settings">
+          <h3 className="f-label">Missing covers</h3>
+          {!!bulk.posts && (
+            <label className="preview-option">
+              <input
+                type="checkbox"
+                checked={includeX}
+                disabled={bulk.running}
+                onChange={(e) => setIncludeX(e.target.checked)}
+              />
+              <span>
+                Include X posts ({bulk.posts})
+                <span className="block f-meta">
+                  Sends post IDs to FxTwitter.
+                </span>
+              </span>
+            </label>
+          )}
+          {!bulk.running && count > 0 && (
+            <p className="f-meta">
+              The server will visit {count} saved{" "}
+              {count === 1 ? "link" : "links"}. Skip this if any are private.
+            </p>
+          )}
+          <div className="f-line">
+            {(count > 0 || bulk.running) && (
+              <button
+                className="f-btn"
+                onClick={
+                  bulk.running
+                    ? bulk.stop
+                    : () => void bulk.refreshMissing(includeX)
+                }
+              >
+                {bulk.running ? "Stop refresh" : "Refresh missing covers"}
+              </button>
+            )}
+            <span role="status" className="f-meta">
+              {bulk.progress}
+            </span>
+          </div>
+        </section>
+      )}
       <section className="shortcuts">
         <h3 className="f-label">Keyboard shortcuts</h3>
         <label className="preview-option key-preference">
@@ -159,7 +208,7 @@ export default function Library({ initialPage }: { initialPage: string }) {
     refresh,
     save: persist,
   } = useBookmarks();
-  const { previews, fetchPreview } = usePreviews(saved);
+  const { previews, fetchPreview, changeCover, bulk } = usePreviews(saved);
   useEffect(() => {
     function syncKeys() {
       try {
@@ -215,7 +264,17 @@ export default function Library({ initialPage }: { initialPage: string }) {
     if (!search && restoreSearchFocus.current) {
       restoreSearchFocus.current = false;
       window.scrollTo(0, beforeSearch.current);
-      searchTrigger.current?.focus({ preventScroll: true });
+      const bar = document.querySelector<HTMLElement>(".f-bar");
+      // Escape may return before IntersectionObserver has seen search open.
+      const pinned =
+        bar &&
+        getComputedStyle(bar).position === "sticky" &&
+        bar.getBoundingClientRect().top < 0;
+      if (pinned) bar.setAttribute("data-pinned", "");
+      const target = pinned
+        ? bar.querySelector<HTMLButtonElement>(".toolbar-search")
+        : searchTrigger.current;
+      target?.focus({ preventScroll: true });
     }
   }, [search]);
   function closeSearch() {
@@ -324,16 +383,19 @@ export default function Library({ initialPage }: { initialPage: string }) {
     const { duplicate, existing } = await persist(item, original);
     if (!original) {
       try {
-        localStorage.setItem("fetch-previews", String(fetchCover));
+        localStorage.setItem(
+          previewPreference(new URL(item.url)),
+          String(fetchCover),
+        );
       } catch {}
     }
     if (
       !duplicate &&
       fetchCover &&
       original?.url !== item.url &&
-      !previews.get(item.url)?.data
+      !previews.get(item.url)?.data?.image
     )
-      void fetchPreview(item.url);
+      void fetchPreview(item.url, !original);
     close();
     const message = duplicate
       ? "Already in " + model.name(item.collection)
@@ -473,18 +535,35 @@ export default function Library({ initialPage }: { initialPage: string }) {
             )}
             {all.length > 0 && (
               <Filters
+                find={() => {
+                  if (search) {
+                    window.scrollTo(0, 0);
+                    document
+                      .querySelector<HTMLInputElement>("header input")
+                      ?.focus();
+                  } else openSearch(false);
+                }}
                 key={page}
                 options={filters.filter(
                   (f) => f === "All" || all.some((b) => b.kind === f),
                 )}
                 filter={selected}
-                setFilter={(f) =>
-                  search ? setSearch({ ...search, filter: f }) : setFilter(f)
-                }
+                setFilter={(f) => {
+                  if (f === selected) return;
+                  if (search) setSearch({ ...search, filter: f });
+                  else setFilter(f);
+                  window.scrollTo(0, 0);
+                }}
                 sort={sort}
-                setSort={setSort}
+                setSort={(value) => {
+                  setSort(value);
+                  window.scrollTo(0, 0);
+                }}
                 list={list}
-                setList={setList}
+                setList={(value) => {
+                  setList(value);
+                  window.scrollTo(0, 0);
+                }}
               />
             )}
             {results.length ? (
@@ -541,6 +620,7 @@ export default function Library({ initialPage }: { initialPage: string }) {
                 edit={edit}
                 previews={previews}
                 fetchPreview={fetchPreview}
+                changeCover={changeCover}
                 initialIndex={modal.index}
                 close={close}
               />
@@ -559,6 +639,7 @@ export default function Library({ initialPage }: { initialPage: string }) {
             ))}
           {modal === "settings" && (
             <Appearance
+              bulk={bulk}
               close={close}
               singleKeys={singleKeys}
               changeKeys={(value) => {

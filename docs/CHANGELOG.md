@@ -115,3 +115,38 @@ Entries are chronological. The latest handoff lives in [CONTEXT.md](CONTEXT.md).
 ## 2026-12-24 · Codex · Frontend handoff
 
 - Grouped phases 7–14, browser tests, screenshots and shared project memory for one commit on main. The Phase 14 verification above covers the combined frontend. Further changes await user direction.
+
+## 2026-12-24 · Codex · Phases 15–16
+
+- Tightened desktop navigation, added scroll hints and pinned the toolbar with contextual search. Restored search focus at the original scroll position.
+- Anchored local source initials on web cards, improved title and path hierarchy and fixed lingering pointer overlays. Isolated exiting notifications after a rapid Undo regression surfaced.
+- Verified lint, type checking, 24 Node tests, production build, changed source formatting, full Chromium checks including ten axe scans, and local documentation links. Reviewed desktop and mobile screenshots. Safari and physical devices remain unverified.
+
+## 2026-12-24 · Codex · Public bookmark covers
+
+- Added separate opt-in for X post lookups through FxTwitter, parallel YouTube thumbnails and multiple bounded public image candidates. Preserved cached images on text-only refreshes.
+- Verified lint, type checking, 30 Node tests, formatting, production build and full Chromium checks. Used the local Node CLI for the build after the pnpm launcher blocked a worker port. Repeated successfully after Turbopack cleared its cache.
+- A public X sample rendered in isolated mobile Chromium in about 2.9 seconds. YouTube and GitHub samples returned covers. Actual availability and latency depend on the source. Existing bookmarks need a manual refresh.
+
+## 2026-12-25 · Codex · Smart visual previews
+
+- Extended public media extraction for Instagram, Pinterest, Reddit, Vimeo and Substack. Added offline static captures, a single automatic retry, cancellable missing-cover refresh, local cover uploads and muted hover playback for small compatible clips.
+- Updated the viewer, Settings, preview cache, Playwright runtime dependency and shared guides. Kept separate X consent and protected custom covers against delayed responses.
+- Passed lint, type checking, 34 Node tests, production build, formatting, local documentation links and full production Chromium checks including ten axe scans. Verified retry, upload validation, reload, late responses, hover, reduced motion, batch consent and stopping a batch.
+- Live Vimeo and Substack covers and a static site capture worked. A Reddit listing returned text only. Instagram, Pinterest and Reddit post parsing used fixtures. Safari, physical devices and login-only content remain unverified.
+
+## 2026-12-25 · Codex · X playback and animated previews
+
+- Preserved X MP4 variants and embed stream tags, added bounded same-origin range playback for larger clips, and retained animated GIF and WebP data. Added viewer controls, tile indicators, reduced-motion support and a consent-aware upgrade for legacy X posters.
+- Revised D019 and D020 in D021. Updated product, architecture, design, roadmap and context. Kept earlier local changes and the review server running.
+- Passed 40 Node tests, lint, type checking, formatting, production build and the full Chromium suite. Verified hover, active viewer playback and seeking to 90 seconds on a public 205-second X video, also tested at 390px with touch emulation. Tested migration and animated media with isolated fixtures. The user's specific post, Safari and physical devices remain unverified.
+
+## 2026-12-25 · Codex · Social video playback
+
+- Added public social video extraction, separate hover and viewer qualities, Reddit post and manifest fallbacks, and explicit provider players for recognised URLs. Extended the opted-in legacy poster check. See D022.
+- Verified live hover and viewer playback in isolated Chromium sessions for an Instagram Reel, a Pinterest video and a Reddit post. The Reddit viewer selected a higher resolution than hover. Other providers and embedded playback used fixtures or URL checks. Private media, physical devices and Safari remain unverified.
+- Fixed a browser test race by waiting for decoded video before playing. Passed all 45 Node tests, lint, type checking, formatting, production build, local documentation links and full production Chromium suite including ten axe scans. Kept the review server running.
+
+## 2026-12-25 · Codex · Shared handoff
+
+- Grouped phases 15–16, smart previews, social video playback, regression tests, screenshots and shared project memory for the GitHub handoff. The preceding verification covers this implementation.

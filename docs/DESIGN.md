@@ -42,3 +42,15 @@ In the [mobile viewer](viewer-mobile.png), let a fitted image pull the whole dia
 ## Keyboard and contrast
 
 Reveal Skip to bookmarks on focus. Preserve keyboard focus on the remaining view button when a narrow layout hides its counterpart. Keep keyboard actions immediate, the light pointer search border intact and keyboard field indicators neutral. Use system colours in forced-colours mode. Darken the existing caption overlay behind white text on bright artwork.
+
+## Phases 15 and 16
+
+On fine-pointer desktops, use 28px navigation targets, 20px group spacing and slightly softer inactive collection names. Preserve the active dot and 44px touch targets. Fade only scrollable edges and remove the fade for keyboard focus. The [sticky toolbar](sticky-toolbar.png) uses the canvas and a hairline separator when pinned.
+
+Use a 24px monogram 12px from the bottom left of web cards. [Text-only cards](mobile-sources.png) have a two-line heading, up to two description lines or one path line, and a bottom source row. Show the source initial even when a cover caption is hidden. Keep artwork still, preserve native image proportions and avoid persistent pointer overlays after closing a preview.
+
+## Smart visual previews
+
+Keep [cover controls](custom-cover.png) beside refresh in the viewer and use the existing Folio buttons and muted status text. Keep the [bulk action](missing-covers.png) in Settings. For eligible desktop video tiles, wait 180 ms before playing, fade in over the existing Folio speed and release the clip on exit. Preserve the still on touch, reduced motion and playback failure. Avoid changes to tile geometry.
+
+Use a small play mark for playable tiles. Fit videos inside the viewer without cropping. Only the active slide mounts the player. Keep the optional provider player action in the details panel with a muted disclosure. Replace the media area while the provider player is open and restore it on Close player. Keep native controls and keyboard seeking, start muted and suppress autoplay under reduced motion. Provide play and pause controls for animated images.

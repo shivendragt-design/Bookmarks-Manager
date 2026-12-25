@@ -67,3 +67,25 @@ Extend D005 and D011. Keep horizontal swiping and zoomed panning native. Limit p
 ## D017 · Keyboard access and motion · Active · 2026-12-24
 
 Keep character shortcuts optional because they can conflict with voice input. Preserve modifier shortcuts and explicit controls. Let saved links and list buttons derive names from visible content. Keep keyboard actions immediate and use Folio’s neutral boundary for keyboard field focus. Include axe-core in the production browser checks as a development dependency. Automated results cover the scanned states only.
+
+## D018 · Browsing controls and link recognition · Active · 2026-12-24
+
+Keep the existing gallery geometry. Pin only the format toolbar and reveal search there when pinned. Use 28px desktop navigation rows for fine pointers and retain 44px touch targets. Use a host initial computed locally instead of requesting third-party icons. Keep its position stable when a cover arrives. Use focus-visible for keyboard card actions so restoring pointer focus after preview does not leave a second caption open.
+
+## D019 · Public media fallbacks · Partially superseded by D021 · 2026-12-24
+
+X can return a page without post media. Use FxTwitter for direct X post IDs with separate, disclosed opt-in because the provider receives a post identifier. Leave existing bookmarks untouched until a manual fetch. Keep D008's local-first storage, destination validation and time limits. Preserve usable covers on text-only refreshes.
+
+## D020 · Smart visual previews · Partially superseded by D021 · 2026-12-25
+
+Extend D008 and D019 with an explicit missing-cover batch and one in-session retry on opted-in new saves. Keep X consent separate. Render only offline static captures to prevent the browser from making unchecked requests. Cache supported clips locally so hovering never contacts a site. Preserve user-selected covers over later network results and offer a reversible removal action.
+
+## D021 · Playable media · Active · 2026-12-25
+
+A poster alone loses the motion in video references. Keep the poster for browsing and load the actual media for playback. This revises D020's local-only hover rule for streams. Proxy byte ranges through the checked loader so long clips can seek without caching the full file. Keep small clips local. Retain original bounded GIF and animated WebP frames with a static fallback.
+
+D019 still requires separate X consent. Opening a legacy X poster with X fetching enabled can upgrade it once to playable metadata. Leave custom covers, disabled preferences and unopened bookmarks alone. Never migrate the library in the background.
+
+## D022 · Social video sources · Active · 2026-12-25
+
+Prefer direct public media through the D021 playback route. Extend the opted-in legacy poster check to supported social providers. Keep the X preference separate. When public media is unavailable or incomplete, allow an explicit click to load a provider-hosted player. This is a separate direct browser request, so disclose the destination and never preload the frame. Keep public extraction bounded and preserve user-selected covers.

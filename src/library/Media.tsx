@@ -1,3 +1,4 @@
+import { CoverChoice, HoverClip } from "./VisualControls";
 import { CollectionName } from "./collections";
 import Image from "next/image";
 import { useState, useId, useRef } from "react";
@@ -9,6 +10,7 @@ import {
   MenuItem,
 } from "@ui-sdk/react/menu";
 import {
+  Play,
   Folder,
   Pencil,
   FolderInput,
@@ -20,6 +22,7 @@ import {
 } from "lucide-react";
 import type { Bookmark } from "./data";
 import type { Metadata, PreviewState } from "./use-previews";
+import { xPost } from "../preview-source";
 import { linkLabel } from "./link-label";
 
 export function Artwork({ item }: { item: Bookmark }) {
@@ -60,17 +63,28 @@ export function Cover({
     />
   );
 }
+function SourceMark({ host }: { host: string }) {
+  return (
+    <span className="monogram" aria-hidden="true">
+      {host[0].toUpperCase()}
+    </span>
+  );
+}
 export function LinkInfo({
   item,
+  provider,
   expanded = false,
   showCollection = false,
   preview,
+  changeCover,
   refresh,
 }: {
   item: Bookmark;
+  provider?: { name: string; open: boolean; toggle: () => void };
   expanded?: boolean;
   showCollection?: boolean;
   preview?: PreviewState;
+  changeCover?: (file?: File) => Promise<void>;
   refresh?: () => void;
 }) {
   const { data, status } = preview ?? {};
@@ -89,15 +103,15 @@ export function LinkInfo({
         </span>
       ) : (
         <span className="link-source f-meta">
-          <span className="monogram" aria-hidden="true">
-            {host[0].toUpperCase()}
+          <SourceMark host={host} />
+          <span>
+            {label !== host && host}
+            {label !== host && showCollection && " · "}
+            {showCollection && <CollectionName id={item.collection} />}
           </span>
-          <span>{host}</span>
         </span>
       )}
-      {label !== host && (
-        <span className={expanded ? "f-heading" : "f-label"}>{label}</span>
-      )}
+      <span className={expanded ? "f-heading" : "f-label"}>{label}</span>
       {expanded && credit && <span className="f-meta">{credit}</span>}
       {data?.description && (
         <span className="link-description">{data.description}</span>
@@ -107,33 +121,56 @@ export function LinkInfo({
           {expanded ? address : detail}
         </span>
       )}
+      {expanded && provider && (
+        <span className="f-line">
+          <button className="f-btn" onClick={provider.toggle}>
+            {provider.open
+              ? "Close player"
+              : "Load " + provider.name + " player"}
+          </button>
+          {!provider.open && (
+            <span className="f-meta">
+              Loads content directly from {provider.name}.
+            </span>
+          )}
+        </span>
+      )}
+      {expanded && refresh && !data?.custom && xPost(new URL(item.url)) && (
+        <span className="f-meta">
+          Fetching sends the post ID to FxTwitter and may visit X.
+        </span>
+      )}
       {expanded && refresh && (
         <span className="f-line">
-          <button
-            className="f-btn"
-            disabled={status === "loading"}
-            onClick={refresh}
-          >
-            {status === "loading"
-              ? "Fetching preview…"
-              : status === "failed"
-                ? "Retry preview"
-                : data
-                  ? "Refresh preview"
-                  : "Fetch preview"}
-          </button>
+          {!data?.custom && (
+            <button
+              className="f-btn"
+              disabled={status === "loading"}
+              onClick={refresh}
+            >
+              {status === "loading"
+                ? "Fetching preview…"
+                : status === "failed"
+                  ? "Retry preview"
+                  : data
+                    ? "Refresh preview"
+                    : "Fetch preview"}
+            </button>
+          )}
+          {changeCover && (
+            <CoverChoice custom={!!data?.custom} change={changeCover} />
+          )}
           <span role="status" className="f-meta">
             {status === "failed"
               ? "Preview unavailable"
-              : !data && !status
-                ? "Loads via the app server"
-                : ""}
+              : data?.custom
+                ? "Custom cover · stored locally"
+                : data?.snapshot
+                  ? "Static page capture"
+                  : !data && !status
+                    ? "Loads via the app server"
+                    : ""}
           </span>
-        </span>
-      )}
-      {!expanded && showCollection && (
-        <span className="f-meta">
-          <CollectionName id={item.collection} />
         </span>
       )}
     </span>
@@ -161,6 +198,12 @@ export function Result({
 }) {
   const data = preview?.data;
   const link = item.size ? null : linkLabel(item.url, item.title, data?.title);
+  const kind =
+    !data?.custom && data?.motion
+      ? "Video"
+      : data?.image?.animation
+        ? "Animation"
+        : "Web";
   const name = link?.label ?? item.title;
   const description = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -240,17 +283,27 @@ export function Result({
                 </span>
               </span>
               <span className="f-meta row-detail">
-                {item.size ? item.size.join(" × ") : "Web"}
+                {item.size ? item.size.join(" × ") : kind}
               </span>
             </>
           ) : link ? (
             data?.image ? (
               <>
                 <Cover image={data.image} />
+                {data.image.animation && (
+                  <Image
+                    unoptimized
+                    className="animated-cover"
+                    src={data.image.animation}
+                    width={data.image.width}
+                    height={data.image.height}
+                    alt=""
+                  />
+                )}
+                <SourceMark host={link.host} />
                 <span className="f-caption">
                   {name}
                   <span className="block card-host">
-                    <span aria-hidden="true">{link.host[0].toUpperCase()}</span>
                     {link.host}
                     {global && (
                       <>
@@ -272,6 +325,15 @@ export function Result({
                 <span className="card-kind">{item.kind}</span>
               </span>
             </>
+          )}
+          {!list && kind !== "Web" && (
+            <span className="play-mark">
+              <Play fill="currentColor" size={12} />
+              <span className="sr-only">{kind}</span>
+            </span>
+          )}
+          {!list && data?.motion && !data.custom && (
+            <HoverClip url={href} stream={data.hoverStream ?? data.stream} />
           )}
         </MenuContextTrigger>
         <MenuTrigger

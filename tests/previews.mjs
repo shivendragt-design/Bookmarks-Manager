@@ -39,7 +39,8 @@ export async function checkPreviews(browser, base) {
   await tab.route("**/api/preview", async (route) => {
     calls.push(route.request().postDataJSON().url);
     if (calls.length === 1) await gate.promise;
-    if (calls.length === 2) return route.fulfill({ status: 422 });
+    if (calls.length === 2)
+      return route.fulfill({ json: { title: "Missing cover" } });
     return route.fulfill({ json: metadata });
   });
   const btn = (name) => tab.getByRole("button", { name, exact: true });
@@ -54,10 +55,18 @@ export async function checkPreviews(browser, base) {
   const tile = tab.locator(".f-tile");
   await tile.waitFor();
   const before = await tile.boundingBox();
+  const mark = tile.locator(".monogram");
+  assert.equal(await mark.textContent(), "E");
+  const origin = await mark.boundingBox();
+  assert(origin.y + origin.height > before.y + before.height - 22);
   gate.resolve();
   await linkButton(tab, metadata.title).waitFor();
   await tile.locator("img").evaluate((img) => img.decode());
   assert.deepEqual(await tile.boundingBox(), before);
+  assert.equal(await mark.textContent(), "E");
+  assert.deepEqual(await mark.boundingBox(), origin);
+  assert(await mark.isVisible());
+  assert.equal(await mark.evaluate((el) => getComputedStyle(el).opacity), "1");
   assert.deepEqual(calls, ["https://example.org/print"]);
   await tab.reload();
   await linkButton(tab, metadata.title).click();
@@ -130,6 +139,27 @@ export async function checkPreviews(browser, base) {
     .waitFor();
   await tab.keyboard.press("Escape");
   assert.equal(calls.length, 4);
+  await btn("Add bookmark").click();
+  const input = tab.getByLabel("URL", { exact: true });
+  await input.fill("https://x.com/example/status/123");
+  await tab.getByText(/FxTwitter/).waitFor();
+  assert.equal(await option.isChecked(), false);
+  await option.check();
+  await btn("Save").click();
+  await tab.waitForFunction(
+    () => localStorage.getItem("fetch-x-previews") === "true",
+  );
+  assert.equal(
+    await tab.evaluate(() => localStorage.getItem("fetch-previews")),
+    "false",
+  );
+  await btn("Add bookmark").click();
+  await input.fill("https://twitter.com/example/status/124");
+  assert(await option.isChecked());
+  await input.fill("https://example.com/");
+  assert.equal(await option.isChecked(), false);
+  await tab.keyboard.press("Escape");
+  assert.equal(calls.length, 5);
   assert.deepEqual(errors, []);
   await tab.close();
 }

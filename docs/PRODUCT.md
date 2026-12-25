@@ -41,9 +41,13 @@ On touch screens, swipe right from the middle of the left gutter to open navigat
 
 ## Link previews
 
-Fetch preview on save starts off. The checkbox remembers the last successful save preference on this origin. Enabling it sends the destination, including query parameters and excluding the fragment, to the app server after saving a new or changed URL with no cached preview. Editing does not change the default. Leave it off for private links. Existing links can be fetched individually from the viewer. Refresh and retry preserve the saved link and any last successful preview.
+Fetch preview on save starts off. The checkbox remembers the last successful save preference on this origin. Enabling it sends the destination, including query parameters and excluding the fragment, to the app server after saving a new or changed URL with no cached cover. Editing does not change the default. Leave it off for private links. Existing links can be fetched individually from the viewer. Refresh and retry preserve the saved link and any last successful preview.
 
-Use public covers or direct images, titles, descriptions, authors and publication names when available. Keep custom titles first. Include extracted text in search and sort by the displayed title. Fall back to local labels for unavailable or restricted pages. Social previews depend on public metadata. No sign-in, page screenshots or video playback.
+Use public covers or direct images, titles, descriptions, authors and publication names when available. Keep custom titles first. Include extracted text in search and sort by the displayed title. Fall back to local labels for unavailable or restricted pages. Direct X and Twitter post links have a separate opt-in that sends the numeric post ID to FxTwitter for public photos, posters and video links. Opening a previously saved X poster checks for video when X fetching is enabled. Otherwise use Refresh preview. The server may also visit the original post. Social previews depend on publicly available media. Open a legacy supported social poster with preview fetching enabled to check for video. Otherwise use Refresh preview. For Instagram, Pinterest, Reddit, TikTok, Vimeo and YouTube, Load player in the details panel requests the provider’s own embedded view. The provider may restrict playback or require sign-in. The app never signs in. When public metadata provides no image, try a static page capture. Pages that require scripts, accounts or external styles can look incomplete.
+
+For opted-in new saves with no visual, retry once in the open tab while the preference remains enabled. Existing bookmarks can be refreshed individually or via Settings → Refresh missing covers. This visits missing links across the library. Include X posts separately. Stop refresh finishes the current request first.
+
+Upload, replace or remove a local cover in the viewer. A custom cover applies across collections for the exact URL, takes precedence over fetched media and hides hover playback. Removing it restores the prior visual if available. Browser storage removal also removes custom covers. Supported clips play muted on desktop hover. Streaming can contact the media host through the server on hover or open. The viewer offers native controls and seeking. Reduced motion disables autoplay. Supported animated GIFs and WebPs keep their original animation, with a still toggle. Private posts, protected players and unsupported formats can still show a static preview.
 
 ## Future content
 
@@ -56,3 +60,9 @@ Use + beside Collections or Wishlist to create a collection. Group headings togg
 ## Keyboard access
 
 Tab from the start of the page to Skip to bookmarks. Enter focuses the first result or an empty-state action. The viewer strip and details can receive focus. Settings can disable the character shortcuts /, N, Z and I across this browser origin. Modifier shortcuts, arrow keys, Enter, Escape and visible controls remain available.
+
+## Browsing long collections
+
+The format, sorting and view controls stay accessible while scrolling. Use the toolbar search button to start a search or return to an active query. Closing search restores the previous scroll position. Changing format, sort or view returns to the start of the results. The toolbar scrolls normally on screens 360px high or shorter.
+
+Web bookmarks keep a local source initial at the lower left. Text-only cards lead with the title and show a description or path when available. Hover or focus to reveal actions on desktop. Touch users retain the visible menu button.

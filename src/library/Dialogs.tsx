@@ -3,6 +3,7 @@ import { X, Link2 } from "lucide-react";
 import { type Bookmark } from "./data";
 import type { Collections } from "./collections";
 import type { PreviewState } from "./use-previews";
+import { xPost } from "../preview-source";
 import { linkLabel } from "./link-label";
 import {
   parseWebUrl,
@@ -99,6 +100,7 @@ export function Dialog({
         }
         if (e.nativeEvent.isComposing || e.altKey || e.metaKey || e.ctrlKey)
           return;
+        if (e.target instanceof HTMLVideoElement) return;
         onShortcut?.(e);
         if (e.defaultPrevented) return;
         if (move && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -184,11 +186,15 @@ export function Capture({
     ? linkLabel(parsed.href, parsed.hostname, cached?.title).label
     : "";
   const [error, setError] = useState(false);
+  const isX = !!parsed && !!xPost(parsed);
   const [automatic] = useState(() => {
     try {
-      return localStorage.getItem("fetch-previews") === "true";
+      return {
+        web: localStorage.getItem("fetch-previews") === "true",
+        x: localStorage.getItem("fetch-x-previews") === "true",
+      };
     } catch {
-      return false;
+      return { web: false, x: false };
     }
   });
   const [failure, setFailure] = useState("");
@@ -341,12 +347,22 @@ export function Capture({
         )}
         {!sameUrl && (
           <label className="preview-option">
-            <input type="checkbox" name="preview" defaultChecked={automatic} />
+            <input
+              type="checkbox"
+              name="preview"
+              key={isX ? "x" : "web"}
+              defaultChecked={isX ? automatic.x : automatic.web}
+            />
             <span>
               Fetch preview on save
               <span className="f-meta block">
-                The app server visits this URL and loads its cover.
-                {!original && " This choice applies to future saves."}
+                {isX
+                  ? "FxTwitter receives the post ID. Videos stream through the server on hover or open."
+                  : "The server loads media from this link. Videos may stream on hover or open."}
+                {!original &&
+                  (isX
+                    ? " Remembered for X posts. Retries once."
+                    : " Remembered for other links. Retries once.")}
               </span>
             </span>
           </label>

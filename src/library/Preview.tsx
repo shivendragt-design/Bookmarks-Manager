@@ -1,6 +1,8 @@
+import { AnimationPlayer, VideoPlayer } from "./VisualControls";
+import { providerPlayer, previewPreference, xPost } from "../preview-source";
 import { useViewerTouch } from "./use-viewer-touch";
 import { CollectionName } from "./collections";
-import { useRef, useState, useLayoutEffect } from "react";
+import { useRef, useState, useLayoutEffect, useEffect } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -128,6 +130,7 @@ export function Preview({
   initialIndex,
   edit,
   previews,
+  changeCover,
   fetchPreview,
   close,
 }: {
@@ -136,6 +139,7 @@ export function Preview({
   initialIndex: number;
   edit: (item: Bookmark) => void;
   previews: Map<string, PreviewState>;
+  changeCover: (url: string, file?: File) => Promise<void>;
   fetchPreview: (url: string) => void;
   close: () => void;
 }) {
@@ -145,7 +149,43 @@ export function Preview({
   const [zoom, setZoom] = useState(false);
   const [artDetails, setArtDetails] = useState(false);
   const [linkDetails, setLinkDetails] = useState(true);
-  const hasImage = !!(item.size || previews.get(item.url)?.data?.image);
+  const current = previews.get(item.url);
+  const data = current?.data;
+  const [external, setExternal] = useState(false);
+  const provider = item.size
+    ? undefined
+    : (providerPlayer(new URL(item.url)) ??
+      (typeof data?.resolved === "string" && URL.canParse(data.resolved)
+        ? providerPlayer(new URL(data.resolved))
+        : undefined));
+  const playable =
+    external || (!data?.custom && !!(data?.motion || data?.image?.animation));
+  const hasImage = !!(item.size || data?.image || playable);
+  const checked = useRef(new Set<string>());
+  useEffect(() => {
+    // Upgrade legacy posters on open under the corresponding preference.
+    if (
+      item.size ||
+      !data?.image ||
+      data.custom ||
+      data.motion ||
+      data.image.animation ||
+      current?.status ||
+      checked.current.has(item.url) ||
+      (xPost(new URL(item.url))
+        ? data.mediaChecked
+        : !provider || data.platformChecked)
+    )
+      return;
+    try {
+      if (localStorage.getItem(previewPreference(new URL(item.url))) !== "true")
+        return;
+    } catch {
+      return;
+    }
+    checked.current.add(item.url);
+    fetchPreview(item.url);
+  }, [item, data, current, fetchPreview, provider]);
   const details = item.size ? artDetails : linkDetails;
   function toggleDetails() {
     setZoom(false);
@@ -154,6 +194,7 @@ export function Preview({
   }
   function select(next: number) {
     setZoom(false);
+    if (next !== index) setExternal(false);
     setIndex(next);
     const el = strip.current!;
     if (
@@ -210,7 +251,8 @@ export function Preview({
           return;
         }
         if (e.repeat || !singleKeys) return;
-        if (e.key.toLowerCase() === "z") setZoom((value) => !value);
+        if (!playable && e.key.toLowerCase() === "z")
+          setZoom((value) => !value);
         if (e.key.toLowerCase() === "i") toggleDetails();
       }}
       tools={
@@ -222,20 +264,22 @@ export function Preview({
           )}
           {hasImage && (
             <>
-              <Tool
-                label={zoom ? "Fit image" : "Zoom in"}
-                hint={
-                  singleKeys
-                    ? zoom
-                      ? "Fit image · Z"
-                      : "Zoom in · Z"
-                    : undefined
-                }
-                aria-keyshortcuts={singleKeys ? "z" : undefined}
-                onClick={() => setZoom(!zoom)}
-              >
-                {zoom ? <ZoomOut /> : <ZoomIn />}
-              </Tool>
+              {!playable && (
+                <Tool
+                  label={zoom ? "Fit image" : "Zoom in"}
+                  hint={
+                    singleKeys
+                      ? zoom
+                        ? "Fit image · Z"
+                        : "Zoom in · Z"
+                      : undefined
+                  }
+                  aria-keyshortcuts={singleKeys ? "z" : undefined}
+                  onClick={() => setZoom(!zoom)}
+                >
+                  {zoom ? <ZoomOut /> : <ZoomIn />}
+                </Tool>
+              )}
               <Tool
                 label="Details"
                 hint={singleKeys ? "Details · I" : undefined}
@@ -269,7 +313,12 @@ export function Preview({
         {items.map((entry, i) => {
           const active = i === index;
           const preview = previews.get(entry.url);
-          const media = !!(entry.size || preview?.data?.image);
+          const media = !!(
+            (active && external) ||
+            entry.size ||
+            preview?.data?.image ||
+            preview?.data?.motion
+          );
           const enlarged = active && zoom;
           const showInfo =
             !media || (!enlarged && (entry.size ? artDetails : linkDetails));
@@ -285,13 +334,41 @@ export function Preview({
                   className="preview-content"
                   data-split={(media && showInfo) || undefined}
                 >
-                  <MediaStage
-                    toggle={() => setZoom(!zoom)}
-                    close={close}
-                    item={entry}
-                    preview={preview}
-                    zoom={enlarged}
-                  />
+                  {active && external && provider ? (
+                    <iframe
+                      className="provider-frame"
+                      title={provider.name + " player"}
+                      src={provider.src}
+                      sandbox="allow-scripts allow-same-origin allow-presentation"
+                      allow="fullscreen; picture-in-picture"
+                      referrerPolicy="strict-origin"
+                    />
+                  ) : active && playable ? (
+                    data?.motion ? (
+                      <VideoPlayer
+                        key={data.stream ?? entry.url}
+                        url={entry.url}
+                        stream={data.stream}
+                        poster={data.image?.src}
+                      />
+                    ) : (
+                      data?.image?.animation && (
+                        <AnimationPlayer
+                          still={data.image.src}
+                          animation={data.image.animation}
+                          alt={data.title || entry.title}
+                        />
+                      )
+                    )
+                  ) : (
+                    <MediaStage
+                      toggle={() => setZoom(!zoom)}
+                      close={close}
+                      item={entry}
+                      preview={preview}
+                      zoom={enlarged}
+                    />
+                  )}
                   {showInfo && (
                     <div
                       className="preview-info"
@@ -305,7 +382,24 @@ export function Preview({
                         <LinkInfo
                           item={entry}
                           expanded
+                          provider={
+                            active && provider
+                              ? {
+                                  name: provider.name,
+                                  open: external,
+                                  toggle: () => {
+                                    setZoom(false);
+                                    setExternal(!external);
+                                  },
+                                }
+                              : undefined
+                          }
                           preview={preview}
+                          changeCover={
+                            active
+                              ? (file) => changeCover(entry.url, file)
+                              : undefined
+                          }
                           refresh={
                             active ? () => fetchPreview(entry.url) : undefined
                           }

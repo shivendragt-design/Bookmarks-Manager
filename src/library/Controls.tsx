@@ -4,6 +4,7 @@ import {
   Check,
   ArrowDownWideNarrow,
   ChevronDown,
+  Search,
   LayoutGrid,
   List,
 } from "lucide-react";
@@ -147,6 +148,7 @@ export function Picker({
 }
 
 type FiltersProps = {
+  find: () => void;
   options: string[];
   filter: string;
   setFilter: (value: string) => void;
@@ -156,6 +158,7 @@ type FiltersProps = {
   setList: (value: boolean) => void;
 };
 export function Filters({
+  find,
   options,
   filter,
   setFilter,
@@ -164,6 +167,20 @@ export function Filters({
   list,
   setList,
 }: FiltersProps) {
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = bar.current!;
+    // A one-pixel negative sticky inset gives the observer a precise threshold.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const pinned = entry.boundingClientRect.top < 0 && entry.isIntersecting;
+        el.toggleAttribute("data-pinned", pinned);
+      },
+      { threshold: [0, 1] },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const views = useRef<HTMLDivElement>(null);
   const transfer = useRef(false);
   useLayoutEffect(() => {
@@ -195,7 +212,7 @@ export function Filters({
     };
   }, [formats]);
   return (
-    <div className="f-bar">
+    <div className="f-bar" ref={bar}>
       <div ref={row} className="formats" role="group" aria-label="Format">
         {options.map((f) => (
           <button
@@ -215,6 +232,13 @@ export function Filters({
         ))}
       </div>
       <div className="sort-views">
+        <Tool
+          className="toolbar-search"
+          label="Search bookmarks"
+          onClick={find}
+        >
+          <Search />
+        </Tool>
         <Picker
           label="Sort"
           variant="sort"

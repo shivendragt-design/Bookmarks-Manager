@@ -1,3 +1,4 @@
+import { issueTicket, playback } from "../../../server/playback";
 import { extractPreview } from "../../../server/preview";
 
 export const runtime = "nodejs";
@@ -18,14 +19,21 @@ export async function POST(request: Request) {
   if (pending >= 4) return new Response(null, { status: 429 });
   pending++;
   try {
-    const { url } = await request.json();
+    const { url, video } = await request.json();
     if (typeof url !== "string") return new Response(null, { status: 400 });
-    return Response.json(await extractPreview(url), {
-      headers: { "Cache-Control": "no-store" },
-    });
+    return Response.json(
+      video === true ? { src: issueTicket(url) } : await extractPreview(url),
+      {
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
   } catch {
     return new Response(null, { status: 422 });
   } finally {
     pending--;
   }
+}
+
+export function GET(request: Request) {
+  return playback(request);
 }
